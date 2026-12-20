@@ -1,5 +1,5 @@
 import speciesRaw from '../data/zh/species.json';
-import movesRaw from '../data/zh/moves.json';
+import movesRaw from '../data/game/moves.json';
 import abilitiesRaw from '../data/zh/abilities.json';
 import wikiItemsRaw from '../data/zh/items-wiki.json';
 import naturesRaw from '../data/zh/natures.json';

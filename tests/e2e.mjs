@@ -117,6 +117,16 @@ const tmFirstRow = page.locator('.sheet .list .row:not(.clear-row)').first();
 ok('技能机招式行右侧只有单列来源', (await tmFirstRow.locator('.row-right').count()) === 0 && (await tmFirstRow.locator('.badge').innerText()).startsWith('技能机 '), (await tmFirstRow.locator('.badge').innerText()));
 await page.locator('.sheet .head button[aria-label="关闭"]').click();
 await page.waitForTimeout(150);
+// 给搭档皮卡丘第 4 招选择“蹭蹭脸颊”，写回应为 ROM 内部编号 606（不是官方 #609 死亡之翼）
+await page.locator('.move-slot').nth(3).click();
+await page.waitForSelector('.sheet');
+await page.locator('.sheet input.search').fill('蹭蹭脸颊');
+await page.waitForTimeout(150);
+const nuzzleRow = page.locator('.sheet .list .row:not(.clear-row)', { hasText: '蹭蹭脸颊' }).first();
+ok('招式搜索可找到蹭蹭脸颊', (await nuzzleRow.count()) > 0);
+await nuzzleRow.click();
+await page.waitForTimeout(200);
+ok('皮卡丘第 4 招显示为蹭蹭脸颊', (await page.locator('.move-slot').nth(3).innerText()).includes('蹭蹭脸颊') && !(await page.locator('.move-slot').nth(3).innerText()).includes('死亡之翼'));
 
 // 背包
 await page.locator('.nav-item', { hasText: '背包' }).click();
@@ -263,6 +273,10 @@ const dlPath = `${OUT}/exported.sav`;
 await download.saveAs(dlPath);
 ok('导出文件名为 *_EDITED.sav', download.suggestedFilename().endsWith('_EDITED.sav'), download.suggestedFilename());
 ok('导出文件为 131072 字节', fs.statSync(dlPath).size === 131072, String(fs.statSync(dlPath).size));
+const exportedRaw = fs.readFileSync(dlPath);
+const pikachuOff = 0x2009 + 0x606 + 5 * 0x3f;
+const exportedFourthMove = exportedRaw[pikachuOff + 6 + 3 * 2] | (exportedRaw[pikachuOff + 6 + 3 * 2 + 1] << 8);
+ok('导出存档中皮卡丘第 4 招为内部编号 606（蹭蹭脸颊）', exportedFourthMove === 606, String(exportedFourthMove));
 fs.writeFileSync(`${OUT}/result.json`, JSON.stringify({ results, errors, out: OUT, exported: dlPath }, null, 2));
 
 // .srm 导入（导出仍为 .sav）

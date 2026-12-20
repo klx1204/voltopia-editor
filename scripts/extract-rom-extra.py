@@ -11,14 +11,8 @@ BANK = 0x4000
 rom = ROM.read_bytes()
 charmap = json.load(open(ROOT / 'src/data/game/charmap.json'))
 revmap = {v: k for k, v in charmap.items()}
-moves = [m for m in json.load(open(ROOT / 'src/data/zh/moves.json')) if isinstance(m, dict)]
-move_by_id = {m['id']: m for m in moves}
-move_by_zh = defaultdict(list)
-for m in moves: move_by_zh[m['zh']].append(m['id'])
-move_map = {int(k): v for k, v in json.load(open(ROOT / 'scripts/move_map.json')).items()}
-
-def official(mid):
-    return move_map.get(mid, mid)
+game_moves_path = ROOT / 'src/data/game/moves.json'
+game_moves = {m['id']: m for m in json.load(open(game_moves_path))} if game_moves_path.exists() else {}
 
 def dec_tokens(data):
     s = ''; j = 0
@@ -93,15 +87,15 @@ json.dump(merged, open(ROOT / 'src/data/game/items.json', 'w'), ensure_ascii=Fal
 print(f'items: {len(merged)} (new {len(merged)-len(old_items)}), no-en {len(missing_en)}', missing_en[:12])
 
 # ---------------- 2. 技能机表 280 + 兼容表 ----------------
+# 技能机表同样使用 ROM 内部招式编号（与存档/学习表一致）
 tm_raw = [rom[0x1133c + 2*i] | (rom[0x1133c + 2*i + 1] << 8) for i in range(280)]
 tms = []
 type_count = defaultdict(int)
 for h, raw in enumerate(tm_raw):
-    oid = official(raw)
-    m = move_by_id.get(oid)
+    m = game_moves.get(raw)
     typ = m['type'] if m else '一般'
     type_count[typ] += 1
-    tms.append({'h': h, 'move': oid, 'type': typ, 'tag': type_count[typ]})
+    tms.append({'h': h, 'move': raw, 'type': typ, 'tag': type_count[typ]})
 json.dump(tms, open(ROOT / 'src/data/game/tms.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 
 TM_TABLE = 0x378d66

@@ -172,14 +172,19 @@ test('真实 ROM 学习表（含形态）与合法性检查', () => {
   // 暴鲤龙 ROM 学习表含龙之怒(82)/咬住(44)/冰冻牙(423)
   for (const m of [82, 423, 44]) assert.equal(checkMoveFor(130, 20, m).ok, true, `move ${m}`);
   assert.equal(checkMoveFor(130, 20, 100).ok, false);
-  // 冲岩不在皮卡丘 ROM 学习表 / 技能机兼容表里
+  // 存档/学习表/技能机统一使用 ROM 内部招式编号（不再混用官方编号）
+  assert.equal(getMove(606)?.zh, '蹭蹭脸颊'); // 官方 #609 Nuzzle
+  assert.equal(getMove(609)?.zh, '死亡之翼'); // 官方 #613 Oblivion Wing
+  assert.equal(getMove(709)?.zh, '闪闪雷光');
+  // 闪闪雷光不在皮卡丘 ROM 学习表 / 技能机兼容表里
   assert.equal(checkMoveFor(25, 26, 709, 1).ok, false);
-  // 苍炎刃鬼 Lv.48 悔念剑（官方 #891）合法
-  assert.equal(checkMoveFor(937, 48, 891).ok, true);
-  assert.ok(getMoveSources(937, 891).some((s) => s.kind === 'level' && s.level === 48));
-  // 炽焰咆哮虎 DD 金勾臂、轻身鳕 甩肉
-  assert.equal(checkMoveFor(727, 50, 663).ok, true);
-  assert.equal(checkMoveFor(976, 50, 868).ok, true);
+  // 苍炎刃鬼 Lv.48 悔念剑（ROM 内部 #867）合法
+  assert.equal(getMove(867)?.zh, '悔念剑');
+  assert.equal(checkMoveFor(937, 48, 867).ok, true);
+  assert.ok(getMoveSources(937, 867).some((s) => s.kind === 'level' && s.level === 48));
+  // 炽焰咆哮虎 DD 金勾臂（内部 #641）、轻身鳕 甩肉（内部 #844）
+  assert.equal(checkMoveFor(727, 50, 641).ok, true);
+  assert.equal(checkMoveFor(976, 50, 844).ok, true);
   // 皮肤/新叶喵自定义招式 924 树叶在招式表中
   assert.equal(getMoveSources(152, 924).some((s) => s.kind === 'level'), true);
 });
@@ -242,9 +247,9 @@ test('技能机位图与 ROM 兼容表', () => {
   assert.equal(listOwnedTms(p).length, 15);
   setTmOwned(p, 104, false);
   assert.equal(listOwnedTms(p).length, 14);
-  // 蛋招式不再作为来源通过校验（如伊布不会因参考蛋招式表而学会悔念剑）
-  assert.ok(!getMoveSources(133, 891).some((x) => x.kind === 'egg'));
-  assert.equal(checkMoveFor(133, 20, 891).ok, false);
+  // 蛋招式不再作为来源通过校验（如伊布不会因参考蛋招式表而学会悔念剑 #867）
+  assert.ok(!getMoveSources(133, 867).some((x) => x.kind === 'egg'));
+  assert.equal(checkMoveFor(133, 20, 867).ok, false);
 });
 
 test('特性槽位于记录 +0x1E 的 bit5–6，保留性格与 bit7', () => {
@@ -292,7 +297,7 @@ test('.srm 电池存档与 .sav 同格式可导入', () => {
 test('招式选择器分类与来源标签（物理/特殊/变化 + 单一来源列）', () => {
   const all = buildMovePickerItems(937, 100, 0, 'all');
   assert.deepEqual(Array.from(new Set(all.map((i) => i.group))).sort(), ['变化', '特殊', '物理'].sort());
-  const bitter = all.find((i) => i.id === 891);
+  const bitter = all.find((i) => i.id === 867);
   assert.ok(bitter);
   assert.equal(bitter.badge, '升级 Lv.48');
   assert.equal(bitter.group, '物理');

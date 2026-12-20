@@ -89,7 +89,8 @@
 
 | 数据 | 来源 |
 | --- | --- |
-| 宝可梦 / 招式 / 特性 / 性格 / 道具中英文名、种族值、属性 | [Pokemon Chinese/pokemon-dataset-zh](https://github.com/klx1204)（52poke 数据集） |
+| 宝可梦 / 特性 / 性格 / 道具中英文名、种族值、属性 | [Pokemon Chinese/pokemon-dataset-zh](https://github.com/klx1204)（52poke 数据集） |
+| 游戏内招式表（940 个内部编号） | 中文版 ROM 内部招式名表（bank 165 `0x236C` 起，1–940）+ 官方招式元数据映射；`scripts/extract-rom-moves.py` 可复现。**存档 / ROM 学习表 / 技能机表统一使用内部编号**（如内部 606=蹭蹭脸颊、609=死亡之翼），避免与官方编号混用导致写回后变成别的招式 |
 | 招式学习表（1025 物种 + 424 形态） | 从中文版 ROM 直接逆向：bank 286 指针表（`0x1848`，1450 条）+ bank 201 形态表（`0x7F6`，424 条）+ 各数据记录；脚本 `scripts/extract-rom-learnsets.py` 可复现 |
 | 中文昵称字库（约 3700 常用汉字） | 从中文版 ROM 的 9×9 汉字字库（按拼音排序）还原代码↔汉字；覆盖全部官方宝可梦/招式/道具名与绝大多数常用汉字 |
 | 游戏内道具编号（1–656） | 中文版 ROM 道具名表（bank 259 `0x26A8` 起 1–420，`0x3482` 起 421–656）+ 52poke 数据集补全英文名/描述 |
@@ -122,6 +123,7 @@ BASE_PATH=/voltopia-editor/ npm run build   # 产出 dist/，用于 GitHub Pages
 
 ```bash
 node scripts/build-data.mjs
+python3 scripts/extract-rom-moves.py "/path/to/voltopia-v0.1.0-a0aaeda2c-zh.gbc"
 python3 scripts/extract-rom-learnsets.py "/path/to/voltopia-v0.1.0-a0aaeda2c-zh.gbc"
 python3 scripts/extract-rom-extra.py "/path/to/voltopia-v0.1.0-a0aaeda2c-zh.gbc"
 python3 scripts/build-items.py   # 旧脚本；新道具表由 extract-rom-extra.py 直接生成
@@ -145,7 +147,7 @@ src/components/TrainerPage.svelte
 src/components/ChecksPage.svelte
 src/components/Picker.svelte   # 可搜索的单选弹层（支持来源分类 snippet）
 src/data/zh/*.json            # 宝可梦/招式/特性/性格/道具双语数据
-src/data/game/*.json          # 游戏道具表、ROM 学习表、技能机/兼容表、形态表、中文昵称字库
+src/data/game/*.json          # 游戏内部招式表、道具表、ROM 学习表、技能机/兼容表、形态表、中文昵称字库
 scripts/                      # 数据生成脚本
 tests/save.test.ts            # 存档单测
 tests/e2e.mjs                 # Edge headless 端到端测试
