@@ -1,6 +1,6 @@
 <script lang="ts">
   import { gameState, type EditorState } from '../lib/state.svelte';
-  import { getItem, gameItems, itemName } from '../lib/data';
+  import { getItem, gameItems, itemName, tmList, getTm, tmLabel, getMove, TYPE_COLORS, TYPE_EN } from '../lib/data';
   import Picker from './Picker.svelte';
 
   const gs: EditorState = gameState;
@@ -13,17 +13,21 @@
     { key: '战斗', zh: '战斗', en: 'Battle', icon: '⚔', color: '#ffb347' },
     { key: '树果', zh: '树果', en: 'Berries', icon: '❋', color: '#7fb4ff' },
     { key: '道具', zh: '道具', en: 'Items', icon: '◆', color: '#c59bff' },
+    { key: '招式学习器', zh: '招式学习器', en: 'TMs', icon: 'Ⓜ', color: '#4fe3d0' },
+    { key: '宝物', zh: '宝物', en: 'Treasures', icon: '✦', color: '#ffb86b' },
+    { key: '超级石', zh: '超级石', en: 'Mega Stones', icon: '◈', color: '#ff8ad8' },
+    { key: 'Ｚ纯晶', zh: 'Ｚ纯晶', en: 'Z-Crystals', icon: 'Ｚ', color: '#ffe45c' },
+    { key: '太晶碎块', zh: '太晶碎块', en: 'Tera Shards', icon: '❖', color: '#7de8ff' },
     { key: '重要物品', zh: '重要物品', en: 'Key Items', icon: '★', color: '#ffd23f' },
-    { key: 'TM/HM', zh: 'TM/HM', en: 'TM/HM', icon: 'Ⓜ', color: '#4fe3d0' },
-    { key: '其他', zh: '其他', en: 'Other', icon: '…', color: '#9a94b8' },
   ];
   const pocketKeys = POCKETS.map((p) => p.key);
   function pocketOf(itemId: number): string {
     const p = getItem(itemId)?.pocket || '';
+    if (p === 'TM/HM' || p.includes('招式学习器')) return '招式学习器';
     if (pocketKeys.includes(p)) return p;
-    if (p.startsWith('TM') || p.includes('招式学习器')) return 'TM/HM';
-    return '其他';
+    return '重要物品';
   }
+  let tmType = $state('all');
   function iconOf(itemId: number): string {
     const it = getItem(itemId);
     return it?.sprite || '';
@@ -37,13 +41,34 @@
     for (const s of gs.bag) m.set(s.itemId, s.count);
     return m;
   });
+  const ownedTms = $derived.by(() => {
+    gs.version;
+    return new Set(gs.ownedTms());
+  });
   const pocketCounts = $derived.by(() => {
     const m: Record<string, number> = {};
     for (const s of gs.bag) {
       const k = pocketOf(s.itemId);
       m[k] = (m[k] || 0) + 1;
     }
+    m['招式学习器'] = ownedTms.size;
     return m;
+  });
+  const tmTypeOptions = $derived(Array.from(new Set(tmList.map((t) => t.type))));
+  const tmShown = $derived.by(() => {
+    const kw = q.trim().toLowerCase();
+    return tmList.filter((t) => {
+      if (tmType !== 'all' && t.type !== tmType) return false;
+      if (!kw) return true;
+      const m = getMove(t.move);
+      return (
+        (m?.zh || '').toLowerCase().includes(kw) ||
+        (m?.en || '').toLowerCase().includes(kw) ||
+        String(t.move) === kw ||
+        tmLabel(t, 'zh').toLowerCase().includes(kw) ||
+        tmLabel(t, 'en').toLowerCase().includes(kw)
+      );
+    });
   });
   const inPocket = $derived(
     gs.bag
@@ -120,6 +145,38 @@
       {#if q}<button class="clr" onclick={() => (q = '')} aria-label="清空">✕</button>{/if}
     </div>
 
+    {#if gs.bagPocket === '招式学习器'}
+      <div class="tm-panel">
+        <div class="tm-types">
+          <button class:active={tmType === 'all'} class="chip" onclick={() => (tmType = 'all')}>{zh('全部', 'All')} {tmList.length}</button>
+          {#each tmTypeOptions as ty (ty)}
+            <button class:active={tmType === ty} class="chip" onclick={() => (tmType = ty)} style="--c:{TYPE_COLORS[ty] || '#888'}">
+              {lang === 'en' ? TYPE_EN[ty] || ty : ty}
+            </button>
+          {/each}
+        </div>
+        <div class="tm-list">
+          {#each tmShown as t (t.h)}
+            {@const m = getMove(t.move)}
+            {@const owned = ownedTms.has(t.h)}
+            <button class="tm-row" class:owned onclick={() => gs.setTmOwned(t.h, !owned)} title={owned ? zh('点击移除该技能机', 'Click to remove') : zh('点击添加该技能机', 'Click to add')}>
+              <span class="tm-type" style="--c:{TYPE_COLORS[t.type] || '#888'}">{lang === 'en' ? TYPE_EN[t.type] || t.type : t.type}</span>
+              <span class="tm-main">
+                <b>{lang === 'en' ? m?.en ?? `Move #${t.move}` : m?.zh ?? `招式 #${t.move}`}</b>
+                {#if lang === 'both' && m}<em>{m.en}</em>{/if}
+                <small>{tmLabel(t, lang === 'en' ? 'en' : 'zh')} · 招式 #{t.move}</small>
+              </span>
+              <span class="tm-state" class:on={owned}>{owned ? zh('已持有', 'Owned') : zh('未持有', 'Add')}</span>
+            </button>
+          {:else}
+            <div class="empty">
+              <div class="empty-big">{zh('没有匹配的技能机', 'No matching TMs')}</div>
+              <p class="muted">{zh('换个关键词或属性筛选试试。', 'Try another keyword or type.')}</p>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {:else}
     <div class="bag-list">
       {#each shown as s (s.itemId)}
         {@const it = getItem(s.itemId)}
@@ -151,12 +208,13 @@
         </div>
       {/each}
     </div>
+    {/if}
   </div>
 
   <aside class="bag-side">
     <div class="card tip-card">
       <div class="tip-title">💡 {zh('背包说明', 'About the bag')}</div>
-      <p>{zh('每个道具的持有数保存在存档 0x1204 数据区的 0x9D0 + 2×道具编号 处，单格上限 255。数量为 0 时道具自动从列表消失。', 'Each item count lives at 0x9D0 + 2×itemID in the 0x1204 payload. Max stack is 255; setting a count to 0 removes the item.')}</p>
+      <p>{zh('普通道具数量保存在 0x9D0 + 2×道具编号，单格上限 255；技能机保存在 0x53F–0x561 的 280 位位图中（点击即可添加/移除）。', 'Regular item counts live at 0x9D0 + 2×itemID (max 255). TMs are stored in the 280-bit bitmap at 0x53F–0x561; click to add/remove.')}</p>
       <hr class="hr" />
       <div class="tip-row"><span>{zh('分类', 'Pockets')}</span><b>{zh('按游戏道具表分类自动归档', 'Auto-grouped by the game item table')}</b></div>
       <div class="tip-row"><span>{zh('合法上限', 'Max stack')}</span><b class="mono">255</b></div>
@@ -471,4 +529,20 @@
       overflow: visible;
     }
   }
+
+  .tm-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .tm-types { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tm-types .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 12px; cursor: pointer; }
+  .tm-types .chip.active { background: var(--c, var(--accent)); color: #14121e; border-color: transparent; font-weight: 700; }
+  .tm-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; max-height: 56vh; padding-right: 4px; }
+  .tm-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
+  .tm-row:hover { border-color: var(--line-strong); }
+  .tm-row.owned { border-color: #4fe3d0; background: rgba(79, 227, 208, 0.1); }
+  .tm-type { flex: 0 0 54px; text-align: center; font-size: 11px; font-weight: 700; padding: 4px 6px; border-radius: 8px; background: var(--c, #888); color: #14121e; }
+  .tm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .tm-main b { font-size: 14px; }
+  .tm-main em { font-style: normal; font-size: 11px; color: var(--muted); }
+  .tm-main small { font-size: 11px; color: var(--muted); }
+  .tm-state { flex: 0 0 auto; font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .tm-state.on { background: #4fe3d0; color: #14121e; border-color: transparent; font-weight: 700; }
 </style>

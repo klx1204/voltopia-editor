@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ROM = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.environ.get('ZH_ROM', '/Users/klx1204/Library/Mobile Documents/com~apple~CloudDocs/ROM/GBC/voltopia-v0.1.0-a0aaeda2c-zh.gbc'))
 OUT = ROOT / 'src/data/game/learnsets.json'
 BANK = 0x4000
+MOVE_MAP = {int(k): v for k, v in json.load(open(ROOT / 'scripts/move_map.json')).items()}
 
 
 def main():
@@ -45,7 +46,8 @@ def main():
             lv = b[p]
             if lv == 0:
                 break
-            move = (b[p + 1] | (b[p + 2] << 8)) & 0x7fff
+            raw_move = (b[p + 1] | (b[p + 2] << 8)) & 0x7fff
+            move = MOVE_MAP.get(raw_move, raw_move)
             moves.append({'move': move, 'level': lv & 0x7f})
             p += 3
             if len(moves) > 200:

@@ -14,6 +14,13 @@ import {
   setNatureRaw,
   getShiny,
   setShiny,
+  getAbilitySlotRaw,
+  setAbilitySlotRaw,
+  getBoxAbilitySlotRaw,
+  setBoxAbilitySlotRaw,
+  getTmOwned,
+  setTmOwned,
+  listOwnedTms,
   PAYLOAD_LEN,
   decodeBoxRecord,
   encodeBoxRecord,
@@ -27,7 +34,7 @@ import {
   type BoxSlot,
 } from './save';
 import { computeStats, expForLevel, validateMon, type MonIssue } from './legality';
-import { getSpecies, getMove, getNature, getItem, speciesName, moveName, itemName, natureName, natures, gameItems } from './data';
+import { getSpecies, getMove, getNature, getItem, speciesName, moveName, itemName, natureName, natures, gameItems, getFormInfo } from './data';
 
 export type LangMode = 'both' | 'zh' | 'en';
 export type PageId = 'party' | 'boxes' | 'bag' | 'trainer' | 'checks';
@@ -214,13 +221,17 @@ export class EditorState {
       rec,
       shiny: getShiny(this.payload, slot),
       nature: getNatureRaw(this.payload, slot),
+      abilitySlot: getAbilitySlotRaw(this.payload, slot),
       issues: validateMon(rec, slot),
     };
   }
   boxSlotInfo(box: number, slot: number) {
     this.version;
     if (!this.raw) return null;
-    return readBoxSlot(this.raw, box, slot);
+    const s = readBoxSlot(this.raw, box, slot);
+    const off = boxRecordOffset(slot);
+    const rawRec = this.raw.slice(off, off + BOX_SLOT_SIZE);
+    return { ...s, abilitySlot: getBoxAbilitySlotRaw(rawRec) };
   }
 
   // ---------------- 队伍操作 ----------------
@@ -237,9 +248,9 @@ export class EditorState {
     if (!this.payload) return;
     const rec = readRecord(this.payload, slot);
     const nature = getNatureRaw(this.payload, slot);
-    const sp = getSpecies(rec.species);
-    if (!sp) return;
-    const stats = computeStats(sp.base, rec.level, rec.ivs, rec.evs, nature);
+    const info = getFormInfo(rec.species, rec.form);
+    if (!info) return;
+    const stats = computeStats(info.base, rec.level, rec.ivs, rec.evs, nature);
     const oldMax = rec.stats[0] || 1;
     const oldCur = rec.stats[1] || oldMax;
     const dmg = Math.max(0, oldMax - oldCur);
@@ -269,10 +280,29 @@ export class EditorState {
     setShiny(this.payload, slot, on);
     this.persistSoon();
   }
+  setAbilitySlot(slot: number, idx: number) {
+    if (!this.payload) return;
+    setAbilitySlotRaw(this.payload, slot, idx);
+    this.persistSoon();
+  }
+  setForm(slot: number, form: number) {
+    this.editParty(slot, (r) => {
+      r.form = form;
+    });
+    this.recalcParty(slot);
+  }
   setNickname(slot: number, name: string) {
     this.editParty(slot, (r) => {
       r.nickname = name;
     });
+  }
+  resetNickname(slot: number) {
+    if (!this.payload) return;
+    const rec = readRecord(this.payload, slot);
+    const sp = getSpecies(rec.species);
+    if (!sp) return;
+    this.setNickname(slot, sp.zh);
+    this.toast('ok', `昵称已恢复为「${sp.zh}」`);
   }
   setIvs(slot: number, ivs: number[]) {
     this.editParty(slot, (r) => {
@@ -360,12 +390,30 @@ export class EditorState {
       void rec;
     });
   }
+  setBoxAbilitySlot(box: number, slot: number, idx: number) {
+    this.editBox(box, slot, (_rec, rawRec) => {
+      setBoxAbilitySlotRaw(rawRec, idx);
+    });
+  }
+  setBoxForm(box: number, slot: number, form: number) {
+    this.editBox(box, slot, (rec) => {
+      rec.form = form;
+    });
+  }
+  setBoxNicknameReset(box: number, slot: number) {
+    const info = this.boxSlotInfo(box, slot);
+    if (!info) return;
+    const sp = getSpecies(info.rec.species);
+    if (!sp) return;
+    this.setBoxNickname(box, slot, sp.zh);
+    this.toast('ok', `昵称已恢复为「${sp.zh}」`);
+  }
   recalcBox(box: number, slot: number) {
     this.editBox(box, slot, (rec, rawRec) => {
       const nature = rawRec[0x1d] & 0x1f;
-      const sp = getSpecies(rec.species);
-      if (!sp) return;
-      const st = computeStats(sp.base, rec.level, rec.ivs, rec.evs, nature);
+      const info = getFormInfo(rec.species, rec.form);
+      if (!info) return;
+      const st = computeStats(info.base, rec.level, rec.ivs, rec.evs, nature);
       // 盒子记录不存能力值（取出时由游戏计算）；这里只确保等级/经验等字段有效
       void st;
     });
@@ -414,19 +462,21 @@ export class EditorState {
     });
   }
   /** 在指定空槽位新建一只宝可梦，并把它加入盒子占位列表。 */
-  createBoxMon(box: number, slot: number, template?: RecordFields) {
+  createBoxMon(box: number, slot: number, template?: RecordFields, opts?: { species?: number; form?: number }) {
     if (!this.raw) return;
     void box;
     const off = boxRecordOffset(slot);
     const rawRec = new Uint8Array(BOX_SLOT_SIZE); // 其余字节保持 0（与游戏内生成的记录一致）
     rawRec.fill(0x50, 0x2f, BOX_SLOT_SIZE); // 名称瓦片缓存默认空白
     rawRec.set([0x0e, 0x85, 0x10, 0x7c], 0x2f); // 名称行前导瓦片
+    const spId = opts?.species ?? 133;
+    const form = opts?.form ?? 0;
     const rec: RecordFields = template
       ? structuredClone(template)
       : {
-          species: 133,
-          form: 0,
-          nickname: getSpecies(133)?.zh ?? '伊布',
+          species: spId,
+          form,
+          nickname: getSpecies(spId)?.zh ?? '伊布',
           heldItem: 0,
           moves: [33, 45, 39, 0],
           pp: [35, 30, 30, 0],
@@ -463,6 +513,20 @@ export class EditorState {
     writeBoxOccupancy(this.raw, occ);
     this.pushUndoBox();
     this.toast('ok', `已从盒子 1 移除第 ${slot + 1} 位`);
+  }
+
+  // ---------------- 技能机 ----------------
+  isTmOwned(h: number): boolean {
+    return this.payload ? getTmOwned(this.payload, h) : false;
+  }
+  ownedTms(): number[] {
+    if (!this.payload) return [];
+    return listOwnedTms(this.payload);
+  }
+  setTmOwned(h: number, on: boolean) {
+    if (!this.payload) return;
+    setTmOwned(this.payload, h, on);
+    this.persistSoon();
   }
 
   // ---------------- 背包 / 金钱 ----------------

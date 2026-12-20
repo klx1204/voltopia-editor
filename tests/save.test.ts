@@ -13,6 +13,13 @@ import {
   setShiny,
   getNatureRaw,
   setNatureRaw,
+  getAbilitySlotRaw,
+  setAbilitySlotRaw,
+  getTmOwned,
+  setTmOwned,
+  listOwnedTms,
+  TM_BITSET_OFF,
+  BAG_ITEM_MAX_ID,
   readBoxSlot,
   readBoxOccupancy,
   writeBoxOccupancy,
@@ -22,7 +29,7 @@ import {
   PARTY_NAMES_OFF,
 } from '../src/lib/save';
 import { checkMoveFor } from '../src/lib/legality';
-import { encodeNickname, getLearnset, getLegalMoves } from '../src/lib/data';
+import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getAbilitySlots, getItem, gameItems, tmList, getEggMoves } from '../src/lib/data';
 
 const TMP_DIR = process.env.TMPDIR || '/tmp';
 
@@ -64,7 +71,15 @@ test('中文存档解析（盒子中的皮皮已换入队伍，暴鲤龙已放�
   assert.equal(m.get(185), 1); assert.equal(m.get(190), 1); assert.equal(m.get(207), 1);
   assert.equal(m.get(36), 112); assert.equal(m.get(378), 2); assert.equal(m.get(72), 10);
   assert.equal(m.get(230), 1); assert.equal(m.get(293), 1);
-  assert.equal(bag.length, 18);
+  // 扩展后的道具表包含宝物 / 重要物品
+  assert.equal(m.get(424), 2); assert.equal(m.get(580), 1);
+  assert.equal(m.get(606), 1); assert.equal(m.get(615), 1); assert.equal(m.get(632), 1);
+  assert.equal(bag.length, 23);
+  assert.equal(gameItems.length, 656); assert.equal(BAG_ITEM_MAX_ID, 656);
+  assert.equal(getItem(656)?.zh, '神秘石板');
+  assert.equal(getItem(424)?.pocket, '宝物');
+  assert.equal(getItem(590)?.pocket, '重要物品');
+  assert.equal(getItem(586)?.zh, '秘密钥匙');
 });
 
 test('英文存档解析（新游戏）', () => {
@@ -143,16 +158,29 @@ test('真实 ROM 学习表（含形态）与合法性检查', () => {
   assert.ok(pika && pika.levelUp.length > 0);
   // 默认形态 Lv.24 可学高速移动（可学等级 24）
   assert.equal(checkMoveFor(25, 24, 97).ok, true);
-  // 形态 1（存档里的皮卡丘 +0x03=1）：Lv.27 可学高速移动，Lv.26 不可
+  // 高速移动在 ROM 中既是升级招式（形态 1 为 Lv.27）也是技能机
   assert.equal(checkMoveFor(25, 27, 97, 1).ok, true);
-  assert.equal(checkMoveFor(25, 26, 97, 1).ok, false);
+  const src97 = getMoveSources(25, 97, 1);
+  assert.ok(src97.some((s) => s.kind === 'level' && s.level === 27));
+  assert.ok(src97.some((s) => s.kind === 'tm'));
   const alt = getLegalMoves(25, 26, 1);
   assert.equal(alt.levelUp.some((e) => e.move === 97 && e.level === 27), true);
+  // 仅升级来源的招式仍受等级限制：摔打（默认形态 Lv.28）
+  assert.equal(checkMoveFor(25, 27, 21, 0).ok, false);
+  assert.equal(checkMoveFor(25, 28, 21, 0).ok, true);
   // 暴鲤龙 ROM 学习表含龙之怒(82)/咬住(44)/冰冻牙(423)
   for (const m of [82, 423, 44]) assert.equal(checkMoveFor(130, 20, m).ok, true, `move ${m}`);
   assert.equal(checkMoveFor(130, 20, 100).ok, false);
-  // 台风/新招式编号 709、706 不在皮卡丘 ROM 表中
+  // 冲岩不在皮卡丘 ROM 学习表 / 技能机兼容 / 蛋招式里
   assert.equal(checkMoveFor(25, 26, 709, 1).ok, false);
+  // 苍炎刃鬼 Lv.48 悔念剑（官方 #891）合法
+  assert.equal(checkMoveFor(937, 48, 891).ok, true);
+  assert.ok(getMoveSources(937, 891).some((s) => s.kind === 'level' && s.level === 48));
+  // 炽焰咆哮虎 DD 金勾臂、轻身鳕 甩肉
+  assert.equal(checkMoveFor(727, 50, 663).ok, true);
+  assert.equal(checkMoveFor(976, 50, 868).ok, true);
+  // 皮肤/新叶喵自定义招式 924 树叶在招式表中
+  assert.equal(getMoveSources(152, 924).some((s) => s.kind === 'level'), true);
 });
 
 test('中文昵称读取与写回（队伍 / 盒子）', () => {
@@ -188,4 +216,73 @@ test('中文昵称读取与写回（队伍 / 盒子）', () => {
   const s2 = parseSave(out);
   assert.equal(readRecord(s2.payload, 0).nickname, '小智');
   assert.equal(readBoxSlot(s2.raw, 0, 0).rec.nickname, '小拳石王');
+});
+
+
+test('技能机位图与 ROM 兼容表', () => {
+  const s = parseSave(fs.readFileSync(ZH));
+  const owned = new Set(listOwnedTms(s.payload));
+  // .sav 当前持有 14 个技能机（一般 7 + 水/地面/飞行/岩石/恶/钢/妖精各 1）
+  assert.equal(owned.size, 14);
+  for (const h of [0, 3, 7, 17, 28, 31, 41, 68, 161, 177, 218, 245, 259, 272]) assert.equal(owned.has(h), true, `H${h}`);
+  assert.equal(owned.has(104), false); // 十万伏特
+  assert.equal(tmList.length, 280);
+  // ROM 兼容表：皮卡丘可学十万伏特(#H104)但不能学喷射火焰(#H54)；尼多王可学喷射火焰
+  assert.equal(canLearnTm(25, 104), true);
+  assert.equal(canLearnTm(25, 54), false);
+  assert.equal(canLearnTm(34, 54), true);
+  assert.ok(compatibleTmMoves(25).includes(85)); // 十万伏特
+  assert.ok(!compatibleTmMoves(25).includes(53)); // 喷射火焰
+  // 在 0x53F 位图上增删技能机并保留原有位
+  const p = s.payload.slice();
+  setTmOwned(p, 104, true);
+  assert.equal(getTmOwned(p, 104), true);
+  assert.equal(p[TM_BITSET_OFF + (104 >> 3)] & (1 << (104 & 7)), 1 << (104 & 7));
+  assert.equal(listOwnedTms(p).length, 15);
+  setTmOwned(p, 104, false);
+  assert.equal(listOwnedTms(p).length, 14);
+  // 蛋招式参考表
+  assert.ok(getEggMoves(133).includes(24)); // 伊布蛋招式：二连踢
+  assert.ok(getMoveSources(133, 24).some((x) => x.kind === 'egg'));
+});
+
+test('特性槽位于记录 +0x1E 的 bit5–6，保留性格与 bit7', () => {
+  const s = parseSave(fs.readFileSync(ZH));
+  assert.equal(getAbilitySlotRaw(s.payload, 5), 2); // 皮卡丘：避雷针（隐藏特性槽）
+  assert.equal(getAbilitySlotRaw(s.payload, 0), 1); // 皮皮：魔法防守
+  assert.deepEqual(getAbilitySlots(25), ['静电', '静电', '避雷针']);
+  assert.deepEqual(getAbilitySlots(35), ['迷人之躯', '魔法防守', '友情防守']);
+  const p = s.payload.slice();
+  const off = 0x606 + 5 * 0x3f + 0x1e;
+  const before = p[off];
+  setAbilitySlotRaw(p, 5, 0);
+  assert.equal(getAbilitySlotRaw(p, 5), 0);
+  assert.equal(p[off] & 0x1f, before & 0x1f); // 性格保留
+  assert.equal(p[off] & 0x80, before & 0x80);
+  assert.equal(getNatureRaw(p, 5), getNatureRaw(s.payload, 5));
+  setAbilitySlotRaw(p, 5, 2);
+  assert.equal(getAbilitySlotRaw(p, 5), 2);
+  assert.equal(p[off], before);
+});
+
+test('地区形态数据与学习表（风速狗洗翠形态等）', () => {
+  const arcanine = getForms(59);
+  assert.equal(arcanine.length, 1);
+  assert.equal(arcanine[0].form, 1);
+  assert.equal(arcanine[0].zh, '洗翠风速狗');
+  assert.deepEqual(arcanine[0].types, ['火', '岩石']);
+  assert.equal(getForms(58)[0].zh, '洗翠卡蒂狗');
+  assert.equal(getForms(26).length, 3); // 阿罗拉雷丘 + 超级雷丘 X/Y
+  const growlithe = getLearnset(58, 1);
+  assert.ok(growlithe && growlithe.levelUp.length > 0);
+});
+
+test('.srm 电池存档与 .sav 同格式可导入', () => {
+  const SRM = process.env.ZH_SRM || '/Users/klx1204/Library/Mobile Documents/com~apple~CloudDocs/ROM/voltopia-v0.1.0-a0aaeda2c-zh.srm';
+  if (!fs.existsSync(SRM)) return;
+  const s = parseSave(fs.readFileSync(SRM));
+  assert.equal(s.slot, 'main');
+  assert.equal(getMoney(s.payload), 3000);
+  const p = readRecord(s.payload, 0);
+  assert.equal(p.species, 25); assert.equal(p.form, 1); assert.equal(p.level, 5);
 });

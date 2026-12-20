@@ -1,6 +1,6 @@
 <script lang="ts">
   import { gameState, BOX_COUNT, BOX_SLOTS, type EditorState } from '../lib/state.svelte';
-  import { getSpecies, getMove, getItem, speciesList, moveList, gameItems, natures, getLegalMoves, getNature, encodeNickname, NICKNAME_MAX_GLYPHS, TYPE_COLORS, TYPE_EN } from '../lib/data';
+  import { getSpecies, getMove, getItem, speciesList, moveList, gameItems, natures, getLegalMoves, getMoveSources, getNature, encodeNickname, NICKNAME_MAX_GLYPHS, TYPE_COLORS, TYPE_EN, getFormInfo, getForms, getAbilitySlots, getTm, tmLabel } from '../lib/data';
   import { checkMoveFor, STAT_KEYS, STAT_LABELS, type StatKey, expForLevel, validateMon } from '../lib/legality';
   import Picker from './Picker.svelte';
 
@@ -14,6 +14,11 @@
   const rec = $derived(info?.rec);
   const present = $derived(!!info?.present);
   const sp = $derived(rec && present ? getSpecies(rec.species) : undefined);
+  const formInfo = $derived(rec && present ? getFormInfo(rec.species, rec.form) : null);
+  const eff = $derived(formInfo ?? sp);
+  const speciesForms = $derived(rec && present ? getForms(rec.species) : []);
+  const abilitySlots = $derived(rec && sp ? getAbilitySlots(rec.species, rec.form) : []);
+  const boxAbilitySlot = $derived((info as { abilitySlot?: number } | null)?.abilitySlot ?? 0);
   const natureId = $derived(info?.nature ?? 0);
   const nature = $derived(getNature(natureId));
   const slots = $derived(Array.from({ length: BOX_SLOTS }, (_, s) => gs.boxSlotInfo(box, s)!));
@@ -29,9 +34,12 @@
     return out;
   });
 
-  let picker = $state<'' | 'species' | 'item' | 'move'>('');
+  let picker = $state<'' | 'species' | 'newSpecies' | 'item' | 'move'>('');
+  let newSpecies = $state(133);
+  let newForm = $state(0);
+  const newForms = $derived(getForms(newSpecies));
   let moveIndex = $state(0);
-  let moveTab = $state<'legal' | 'level' | 'all'>('legal');
+  let moveTab = $state<'legal' | 'level' | 'egg' | 'tm' | 'all'>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   const typeColor = (t: string) => TYPE_COLORS[t] || '#888';
@@ -60,7 +68,7 @@
     for (const m of lv.tm) add(m, 'tm');
     for (const m of lv.tutor) add(m, 'tutor');
     const tags = (id: number) => sources.get(id) || [];
-    const chosen = moveTab === 'all' ? moveList.map((m) => m.id) : Array.from(sources.keys());
+    const chosen = moveTab === 'all' ? moveList.map((m) => m.id).filter((x) => x != null) : Array.from(sources.keys());
     const lvlMap = new Map<number, number>();
     for (const e of lv.levelUp) if (e.move && !lvlMap.has(e.move)) lvlMap.set(e.move, e.level ?? 0);
     if (moveTab === 'level') chosen.sort((a, b) => (lvlMap.get(a) ?? 999) - (lvlMap.get(b) ?? 999) || a - b);
@@ -69,27 +77,37 @@
     for (const id of chosen) {
       const t = tags(id);
       if (moveTab === 'level' && !t.some((x) => x.startsWith('level:'))) continue;
+      if (moveTab === 'egg' && !t.includes('egg')) continue;
+      if (moveTab === 'tm' && !t.includes('tm')) continue;
       const m = getMove(id);
       if (!m) continue;
       let badge = '非法', kind = 'illegal', right: string | undefined;
       if (t.length) {
-        const first = t[0];
+        const prefer = moveTab === 'egg' ? 'egg' : moveTab === 'tm' ? 'tm' : undefined;
+        const first = prefer && t.includes(prefer) ? prefer : t[0];
         if (first.startsWith('level:')) {
           const l = Number(first.split(':')[1]);
           badge = l ? `Lv.${l}` : '升级';
           kind = 'level';
-          const ls = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
-          if (ls.length) right = `Lv.${Math.min(...ls)}`;
         } else if (first === 'egg') {
           badge = '蛋';
           kind = 'egg';
         } else if (first === 'tm') {
-          badge = 'TM/HM';
+          const src = getMoveSources(rec.species, id, rec.form).find((x) => x.kind === 'tm');
+          const tm = src?.tmH != null ? getTm(src.tmH) : undefined;
+          badge = tm ? `技能机 ${tm.tag}` : '技能机';
           kind = 'tm';
         } else {
           badge = '教学';
           kind = 'tutor';
         }
+        const rights: string[] = [];
+        const ls = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
+        if (ls.length) rights.push(`Lv.${Math.min(...ls)}`);
+        if (t.includes('egg')) rights.push('蛋');
+        if (t.includes('tm')) rights.push('技能机');
+        if (t.includes('tutor')) rights.push('教学');
+        right = rights.length ? rights.join(' · ') : undefined;
       }
       const lvlsAll = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
       const onlyLevel = t.length > 0 && t.every((x) => x.startsWith('level:'));
@@ -109,7 +127,7 @@
     compactTab = 'basic';
   }
   function create() {
-    gs.createBoxMon(box, slot);
+    gs.createBoxMon(box, slot, undefined, { species: newSpecies, form: newForm });
   }
   function applyNickname(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
@@ -139,6 +157,8 @@
     if (picker === 'species') {
       gs.editBox(box, slot, (r) => { r.species = id; r.form = 0; r.nickname = getSpecies(id)?.zh ?? ''; });
       gs.toast('ok', `已改为 ${getSpecies(id)?.zh ?? id}`);
+    } else if (picker === 'newSpecies') {
+      newSpecies = id; newForm = 0;
     } else if (picker === 'item') {
       gs.setBoxHeld(box, slot, id);
     } else if (picker === 'move') {
@@ -223,6 +243,7 @@
               {#if sp}
                 <h3>{lang === 'en' ? sp.en : sp.zh}{#if lang === 'both'}<span class="en-h">{sp.en}</span>{/if}</h3>
                 <span class="mono muted">#{String(sp.id).padStart(4, '0')}</span>
+                {#if rec.form > 0 && formInfo}<span class="pill pill-cyan">{lang === 'en' ? formInfo.en : formInfo.zh}</span>{/if}
                 {#if info.shiny}<span class="pill pill-volt">★ {zh('闪光', 'Shiny')}</span>{/if}
               {:else}
                 <h3>{zh('未知宝可梦', 'Unknown Pokémon')}</h3>
@@ -246,10 +267,13 @@
         {#if sp}
           <div class="be-section" class:mobile-hide={compactTab !== 'basic'}>
             <div class="be-grid">
-              <label class="cell">
+              <div class="cell">
                 <span class="field-label">{zh('中文昵称', 'Nickname')} <span class="muted small">≤{NICKNAME_MAX_GLYPHS} 字</span></span>
-                <input class="input" type="text" value={rec.nickname} maxlength={NICKNAME_MAX_GLYPHS} placeholder={zh('输入中文昵称…', 'Chinese nickname…')} onchange={applyNickname} />
-              </label>
+                <div class="exp-row">
+                  <input class="input" type="text" value={rec.nickname} maxlength={NICKNAME_MAX_GLYPHS} placeholder={zh('输入中文昵称…', 'Chinese nickname…')} onchange={applyNickname} />
+                  <button class="btn btn-sm" onclick={() => gs.setBoxNicknameReset(box, slot)}>{zh('默认名', 'Default')}</button>
+                </div>
+              </div>
               <label class="cell">
                 <span class="field-label">{zh('等级', 'Level')}</span>
                 <div class="stepper">
@@ -285,11 +309,26 @@
                   <button class="btn btn-sm" onclick={() => gs.editBox(box, slot, (r) => (r.exp = expForLevel(r.level)))}>{zh('估算', 'Est.')}</button>
                 </div>
               </label>
+              {#if speciesForms.length}
+                <label class="cell">
+                  <span class="field-label">{zh('形态', 'Form')}</span>
+                  <select class="input" value={rec.form} onchange={(e) => gs.setBoxForm(box, slot, Number((e.currentTarget as HTMLSelectElement).value))}>
+                    <option value={0}>{sp.zh}（{zh('默认形态', 'Base form')}）</option>
+                    {#each speciesForms as f (f.form)}
+                      <option value={f.form}>{f.zh} · {f.en}</option>
+                    {/each}
+                  </select>
+                </label>
+              {/if}
               <div class="cell">
-                <span class="field-label">{zh('类型 / 特性', 'Types / Abilities')}</span>
+                <span class="field-label">{zh('属性 / 特性', 'Types / Ability')}</span>
                 <div class="ability-list">
-                  {#each sp.types as t}<span class="type-badge sm" style="--c:{typeColor(t)}"><b>{lang === 'en' ? typeEn(t) : t}</b></span>{/each}
-                  {#each sp.abilities as a}<span class="pill pill-muted">{a}</span>{/each}
+                  {#each eff?.types ?? sp.types as t}<span class="type-badge sm" style="--c:{typeColor(t)}"><b>{lang === 'en' ? typeEn(t) : t}</b></span>{/each}
+                  {#each abilitySlots as a, ai (ai)}
+                    <button class="btn btn-sm" class:btn-primary={boxAbilitySlot === ai} onclick={() => gs.setBoxAbilitySlot(box, slot, ai)} title={ai === 2 ? zh('隐藏特性', 'Hidden ability') : `${zh('特性', 'Ability')} ${ai + 1}`}>
+                      {ai === 2 ? '隐藏' : `特性${ai + 1}`}：{a}
+                    </button>
+                  {/each}
                 </div>
               </div>
             </div>
@@ -301,6 +340,7 @@
               <button class="btn btn-primary btn-sm" onclick={() => gs.quickBoxIvs(box, slot, '6v')}>6V</button>
               <button class="btn btn-cyan btn-sm" onclick={() => gs.quickBoxIvs(box, slot, '5v0atk')}>5V + 0 攻击</button>
               <button class="btn btn-sm" onclick={() => gs.setBoxEvs(box, slot, [0, 252, 0, 252, 0, 0])}>252 速 / 252 攻</button>
+              <button class="btn btn-sm" onclick={() => gs.setBoxEvs(box, slot, [0, 0, 0, 252, 252, 0])}>252 速 / 252 特攻</button>
               <button class="btn btn-sm" onclick={() => gs.setBoxEvs(box, slot, [0, 0, 0, 0, 0, 0])}>{zh('清空努力值', 'Clear EVs')}</button>
             </div>
             <div class="stat-table">
@@ -339,7 +379,7 @@
                         {#if chk?.ok}
                           {#each chk.sources.slice(0, 2) as s}
                             <span class="pill" class:pill-cyan={s.kind === 'level'} class:pill-volt={s.kind === 'egg'} class:pill-pink={s.kind === 'tm'} class:pill-green={s.kind === 'tutor'}>
-                              {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'egg' ? '蛋招式' : s.kind === 'tm' ? 'TM/HM' : '教学'}
+                              {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'egg' ? '蛋招式' : s.kind === 'tm' ? `技能机${s.tmH != null ? ' ' + tmLabel(getTm(s.tmH)!) : ''}` : '教学'}
                             </span>
                           {/each}
                         {:else if mid > 0}
@@ -378,7 +418,21 @@
       <div class="card box-editor empty-box">
         <div class="empty-avatar">＋</div>
         <h3>{zh(`盒子 ${box + 1} · 第 ${slot + 1} 位是空的`, `Box ${box + 1} · Slot ${slot + 1} is empty`)}</h3>
-        <p class="muted">{zh('可以直接在这里新建一只宝可梦（默认 Lv.5 伊布，创建后可自由修改种族、等级、IV/EV、招式和闪光）。', 'Create a new Pokémon here (defaults to a Lv.5 Eevee; species, level, IV/EV, moves and shininess can be edited afterwards).')}</p>
+        <p class="muted">{zh('选择种族与形态后新建（默认 Lv.5 伊布，创建后可继续编辑等级、IV/EV、招式和闪光）。', 'Pick a species and form, then create (defaults to Lv.5 Eevee; level, IV/EV, moves and shininess can be edited afterwards).')}</p>
+        <div class="empty-create-row">
+          <button class="input picker-btn" onclick={() => (picker = 'newSpecies')}>
+            <span class="pick-name">{getSpecies(newSpecies)?.zh ?? newSpecies} · {getSpecies(newSpecies)?.en ?? ''}</span>
+            <span class="caret">▾</span>
+          </button>
+          {#if newForms.length}
+            <select class="input" value={newForm} onchange={(e) => (newForm = Number((e.currentTarget as HTMLSelectElement).value))}>
+              <option value={0}>{getSpecies(newSpecies)?.zh}（{zh('默认形态', 'Base form')}）</option>
+              {#each newForms as f (f.form)}
+                <option value={f.form}>{f.zh} · {f.en}</option>
+              {/each}
+            </select>
+          {/if}
+        </div>
         <button class="btn btn-primary" onclick={create}>＋ {zh('在此新建宝可梦', 'Create Pokémon here')}</button>
       </div>
     {/if}
@@ -386,6 +440,7 @@
 </div>
 
 <Picker open={picker === 'species'} title={zh('选择宝可梦', 'Choose species')} subtitle={zh('将替换盒子中该槽位的种族', 'Replaces the species in this box slot')} items={speciesItems} selected={rec?.species ?? 0} onSelect={onPick} onClose={() => (picker = '')} />
+<Picker open={picker === 'newSpecies'} title={zh('选择新宝可梦种族', 'Choose species for new Pokémon')} subtitle={zh('选择后还可挑选地区形态', 'You can pick a regional form next')} items={speciesItems} selected={newSpecies} onSelect={onPick} onClose={() => (picker = '')} />
 <Picker open={picker === 'item'} title={zh('选择持有物', 'Choose held item')} subtitle={zh('数据来自游戏道具表', 'From the game item table')} items={itemItems} selected={rec?.heldItem ?? 0} allowClear clearLabel={zh('无持有物', 'No item')} onSelect={onPick} onClose={() => (picker = '')} />
 <Picker
   open={picker === 'move'}
@@ -401,8 +456,8 @@
 />
 
 {#snippet moveTabs()}
-  {#each [['legal', '合法'], ['level', '升级'], ['all', '全部']] as [k, label] (k)}
-    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('ROM 学习表', 'ROM learnset') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
+  {#each [['legal', '合法'], ['level', '升级'], ['egg', '蛋招式'], ['tm', '技能机'], ['all', '全部']] as [k, label] (k)}
+    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（升级/蛋/技能机）', 'Legal (level/egg/TM)') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : k === 'egg' ? zh('蛋招式（参考）', 'Egg moves (ref.)') : k === 'tm' ? zh('技能机（ROM 兼容）', 'TMs (ROM compat)') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
   {/each}
 {/snippet}
 
@@ -1048,4 +1103,7 @@
       font-size: 12px;
     }
   }
+  .empty-create-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:560px; margin:0 auto 14px; }
+  .empty-create-row .picker-btn { flex:1 1 200px; }
+  .empty-create-row select { flex:1 1 180px; }
 </style>

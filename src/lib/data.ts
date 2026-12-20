@@ -6,6 +6,10 @@ import naturesRaw from '../data/zh/natures.json';
 import gameItemsRaw from '../data/game/items.json';
 import learnsetsRaw from '../data/game/learnsets.json';
 import charmapRaw from '../data/game/charmap.json';
+import tmsRaw from '../data/game/tms.json';
+import tmCompatRaw from '../data/game/tmcompat.json';
+import formsRaw from '../data/game/forms.json';
+import eggMovesRaw from '../data/game/eggMoves.json';
 
 export interface Species {
   id: number;
@@ -68,6 +72,20 @@ export interface Learnset {
   tm?: number[];
   tutor?: number[];
 }
+export interface TmEntry {
+  h: number;
+  move: number;
+  type: string;
+  tag: number;
+}
+export interface FormInfo {
+  form: number;
+  zh: string;
+  en: string;
+  types: string[];
+  abilities: string[];
+  base: Species['base'];
+}
 
 export const speciesList = speciesRaw as Species[];
 export const moveList = movesRaw as Move[];
@@ -124,6 +142,78 @@ export function natureName(id: number, lang: 'zh' | 'en' = 'zh'): string {
 
 export const learnsets = learnsetsRaw as unknown as Record<string, Learnset>;
 
+// ---------------------------------------------------------------------------
+// 技能机（ROM 280 个技能机位；存档世界区 0x53F..0x561 的 280 位位图）
+// ---------------------------------------------------------------------------
+export const tmList = (tmsRaw as TmEntry[]).slice().sort((a, b) => a.h - b.h);
+const tmByH = new Map<number, TmEntry>(tmList.map((t) => [t.h, t]));
+const tmByMove = new Map<number, TmEntry[]>();
+for (const t of tmList) {
+  const arr = tmByMove.get(t.move) || [];
+  arr.push(t);
+  tmByMove.set(t.move, arr);
+}
+export function getTm(h: number): TmEntry | undefined {
+  return tmByH.get(h);
+}
+export function tmsForMove(moveId: number): TmEntry[] {
+  return tmByMove.get(moveId) || [];
+}
+export function tmLabel(t: TmEntry, lang: 'zh' | 'en' = 'zh'): string {
+  const num = String(t.tag).padStart(2, '0');
+  return lang === 'en' ? `${TYPE_EN[t.type] || t.type} ${num}` : `${t.type}${num}`;
+}
+const tmCompatRows = tmCompatRaw as unknown as string[];
+export function tmCompatHex(speciesId: number): string {
+  return tmCompatRows[speciesId - 1] || '';
+}
+/** 该物种是否可学习第 h 个技能机（ROM 兼容表，按物种不区分形态） */
+export function canLearnTm(speciesId: number, h: number): boolean {
+  const hex = tmCompatHex(speciesId);
+  if (!hex || h < 0 || h >= 280) return false;
+  const byte = parseInt(hex.slice((h >> 3) * 2, (h >> 3) * 2 + 2), 16);
+  return ((byte >> (h & 7)) & 1) === 1;
+}
+export function compatibleTms(speciesId: number): TmEntry[] {
+  return tmList.filter((t) => canLearnTm(speciesId, t.h));
+}
+export function compatibleTmMoves(speciesId: number): number[] {
+  const out: number[] = [];
+  for (const t of compatibleTms(speciesId)) if (!out.includes(t.move)) out.push(t.move);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 形态（ROM 424 个形态；名称/属性/特性/种族值来自 52poke 数据集映射）
+// ---------------------------------------------------------------------------
+const formsMap = formsRaw as unknown as Record<string, FormInfo[]>;
+export function getForms(speciesId: number): FormInfo[] {
+  return formsMap[String(speciesId)] || [];
+}
+export function getFormInfo(speciesId: number, form = 0): FormInfo | null {
+  const sp = speciesMap.get(speciesId);
+  if (!sp) return null;
+  if (form > 0) {
+    const f = getForms(speciesId).find((x) => x.form === form);
+    if (f) return f;
+  }
+  return { form: 0, zh: sp.zh, en: sp.en, types: sp.types, abilities: sp.abilities, base: sp.base };
+}
+/** 游戏内 3 个特性槽：普通特性 1 / 普通特性 2 / 隐藏特性（无第二普通特性时槽 1 与槽 0 相同） */
+export function getAbilitySlots(speciesId: number, form = 0): string[] {
+  const info = getFormInfo(speciesId, form);
+  const a = (info?.abilities || []).filter(Boolean);
+  if (a.length >= 3) return [a[0], a[1], a[2]];
+  if (a.length === 2) return [a[0], a[0], a[1]];
+  if (a.length === 1) return [a[0], a[0], a[0]];
+  return ['—', '—', '—'];
+}
+
+const eggMovesMap = eggMovesRaw as unknown as Record<string, number[]>;
+export function getEggMoves(speciesId: number): number[] {
+  return eggMovesMap[String(speciesId)] || [];
+}
+
 /** 取游戏 ROM 中该物种（可带形态编号）的真实学习表。 */
 export function getLearnset(speciesId: number, form = 0): Learnset | undefined {
   if (form > 0) {
@@ -136,6 +226,8 @@ export function getLearnset(speciesId: number, form = 0): Learnset | undefined {
 export interface MoveSource {
   kind: 'level' | 'egg' | 'tm' | 'tutor';
   level?: number;
+  tmH?: number;
+  tmTag?: number;
 }
 
 /** 返回某宝可梦可学会某招式的所有途径（可能多种）。 */
@@ -145,9 +237,13 @@ export function getMoveSources(speciesId: number, moveId: number, form = 0): Mov
   if (!ls) return [];
   const out: MoveSource[] = [];
   for (const e of ls.levelUp) if (e.move === moveId && e.level != null) out.push({ kind: 'level', level: e.level });
-  if (ls.egg?.includes(moveId)) out.push({ kind: 'egg' });
-  if (ls.tm?.includes(moveId)) out.push({ kind: 'tm' });
+  for (const t of tmsForMove(moveId)) {
+    if (canLearnTm(speciesId, t.h)) out.push({ kind: 'tm', tmH: t.h, tmTag: t.tag });
+  }
+  if (getEggMoves(speciesId).includes(moveId)) out.push({ kind: 'egg' });
   if (ls.tutor?.includes(moveId)) out.push({ kind: 'tutor' });
+  if (!out.some((x) => x.kind === 'egg') && ls.egg?.includes(moveId)) out.push({ kind: 'egg' });
+  if (!out.some((x) => x.kind === 'tm') && ls.tm?.includes(moveId)) out.push({ kind: 'tm' });
   return out;
 }
 
@@ -166,9 +262,11 @@ export function getLegalMoves(speciesId: number, level: number, form = 0) {
         levelUp.push(e);
       }
     }
-    for (const m of ls.egg || []) if (m && !egg.includes(m)) egg.push(m);
-    for (const m of ls.tm || []) if (m && !tm.includes(m)) tm.push(m);
-    for (const m of ls.tutor || []) if (m && !tutor.includes(m)) tutor.push(m);
+    for (const m of getEggMoves(speciesId)) if (m && !egg.includes(m) && getMove(m)) egg.push(m);
+    for (const m of ls.egg || []) if (m && !egg.includes(m) && getMove(m)) egg.push(m);
+    for (const m of compatibleTmMoves(speciesId)) if (m && !tm.includes(m) && getMove(m)) tm.push(m);
+    for (const m of ls.tm || []) if (m && !tm.includes(m) && getMove(m)) tm.push(m);
+    for (const m of ls.tutor || []) if (m && !tutor.includes(m) && getMove(m)) tutor.push(m);
   }
   return { levelUp, egg, tm, tutor };
 }

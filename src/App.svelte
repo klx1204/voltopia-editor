@@ -125,11 +125,11 @@
           {#if lang === 'en'}
             A complete save editor for the Chinese version of Pokémon Voltopia. Party &amp; PC boxes, IV/EV, shiny, natures, moves by source, held items and bag — with in-game legality checks. Everything runs locally in your browser.
           {:else}
-            为《宝可梦 伏特乐园》中文版打造的完整存档编辑器：队伍与电脑盒子、个体值/努力值、闪光、性格、按来源筛选的招式与学习等级、持有物和背包，并内置游戏内规则校验。所有解析与修改都在你的浏览器本地完成。
+            为《宝可梦 伏特乐园》中文版打造的完整存档编辑器：队伍与电脑盒子、个体值/努力值、闪光、性格、特性切换、地区形态、按来源筛选的招式（升级 / 蛋招式 / 技能机）与学习等级、持有物和背包技能机，并内置游戏内规则校验。所有解析与修改都在你的浏览器本地完成。
           {/if}
         </p>
         <div class="hero-cta">
-          <button class="btn btn-primary btn-lg" onclick={openFile}>↑ {zh('载入 .sav 存档', 'Load .sav save')}</button>
+          <button class="btn btn-primary btn-lg" onclick={openFile}>↑ {zh('载入存档（.sav / .srm）', 'Load save (.sav / .srm)')}</button>
           <span class="muted hero-note">{zh('也可以把文件拖到页面任意位置', 'or drop the file anywhere on this page')}</span>
         </div>
         {#if gs.error}

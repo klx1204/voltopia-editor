@@ -33,7 +33,7 @@ export const PARTY_CAPACITY = 6;
 
 // 背包：count[itemId] = payload[0x9d0 + 2*itemId]（WRAM3 $D1A9 + 2*id）
 export const BAG_TABLE_OFF = 0x09d0;
-export const BAG_ITEM_MAX_ID = 420; // 0x1A4：实测游戏道具表到 420（模仿香草）为止
+export const BAG_ITEM_MAX_ID = 656; // 游戏道具表最大编号（神秘石板）
 export const BAG_STACK_MAX = 255;
 
 export interface RecordFields {
@@ -301,6 +301,45 @@ export function getNatureRaw(p: Uint8Array, slot: number): number {
 export function setNatureRaw(p: Uint8Array, slot: number, id: number): void {
   const o = recordOffset(slot) + NATURE_OFF;
   p[o] = (p[o] & 0xe0) | (id & 0x1f);
+}
+
+// ---------------------------------------------------------------------------
+// 特性槽（记录 +0x1E / 盒子 +0x1D 的 bit5–6；低 5 位为性格，bit7 保留）
+// ---------------------------------------------------------------------------
+export function getAbilitySlotRaw(p: Uint8Array, slot: number): number {
+  return (p[recordOffset(slot) + NATURE_OFF] >> 5) & 0x03;
+}
+export function setAbilitySlotRaw(p: Uint8Array, slot: number, idx: number): void {
+  const o = recordOffset(slot) + NATURE_OFF;
+  p[o] = (p[o] & 0x9f) | ((idx & 0x03) << 5);
+}
+export function getBoxAbilitySlotRaw(rawRec: Uint8Array): number {
+  return (rawRec[0x1d] >> 5) & 0x03;
+}
+export function setBoxAbilitySlotRaw(rawRec: Uint8Array, idx: number): void {
+  rawRec[0x1d] = (rawRec[0x1d] & 0x9f) | ((idx & 0x03) << 5);
+}
+
+// ---------------------------------------------------------------------------
+// 技能机位图（世界区 0x53F..0x561，共 280 位，LSB-first）
+// ---------------------------------------------------------------------------
+export const TM_BITSET_OFF = 0x53f;
+export const TM_COUNT = 280;
+export function getTmOwned(p: Uint8Array, h: number): boolean {
+  if (h < 0 || h >= TM_COUNT) return false;
+  const off = TM_BITSET_OFF + (h >> 3);
+  return ((p[off] >> (h & 7)) & 1) === 1;
+}
+export function setTmOwned(p: Uint8Array, h: number, on: boolean): void {
+  if (h < 0 || h >= TM_COUNT) return;
+  const off = TM_BITSET_OFF + (h >> 3);
+  const bit = 1 << (h & 7);
+  p[off] = on ? (p[off] | bit) & 0xff : p[off] & (~bit & 0xff);
+}
+export function listOwnedTms(p: Uint8Array): number[] {
+  const out: number[] = [];
+  for (let h = 0; h < TM_COUNT; h++) if (getTmOwned(p, h)) out.push(h);
+  return out;
 }
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import os from 'node:os';
 
 const URL = process.env.URL || 'http://127.0.0.1:5199/';
 const ZH = process.env.ZH_SAV || '/Users/klx1204/Library/Mobile Documents/com~apple~CloudDocs/ROM/voltopia-v0.1.0-a0aaeda2c-zh.sav';
+const SRM = process.env.ZH_SRM || '/Users/klx1204/Library/Mobile Documents/com~apple~CloudDocs/ROM/voltopia-v0.1.0-a0aaeda2c-zh.srm';
 const OUT = process.env.OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'voltopia-e2e-'));
 const EDGE = '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge';
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
@@ -31,6 +32,18 @@ await nickInput.fill('小智');
 await nickInput.press('Tab');
 await page.waitForTimeout(250);
 ok('修改中文昵称后队伍列表同步', (await page.locator('.mon-item').first().innerText()).includes('小智'));
+// 昵称恢复默认种族名
+await page.getByRole('button', { name: /默认名/ }).first().click();
+await page.waitForTimeout(200);
+ok('昵称一键恢复默认种族名', (await nickInput.inputValue()) === '皮皮');
+// 特性切换
+const abilityBtns = page.locator('.mon-head .ability-list button');
+ok('特性槽按钮显示 3 个', (await abilityBtns.count()) === 3);
+await abilityBtns.nth(0).click();
+await page.waitForTimeout(150);
+ok('切换皮皮特性到槽 1（迷人之躯）', (await abilityBtns.nth(0).getAttribute('class'))?.includes('btn-primary'));
+await abilityBtns.nth(1).click();
+await page.waitForTimeout(100);
 
 
 // 6V
@@ -46,6 +59,19 @@ await page.getByRole('button', { name: /5V \+ 0/ }).click();
 await page.waitForTimeout(150);
 const ivs2 = await ivInputs.evaluateAll((els) => els.map((e) => e.value));
 ok('5V+0攻 设置正确', ivs2.join(',') === '31,0,31,31,31,31', ivs2.join(','));
+await page.getByRole('button', { name: /252 速 \/ 252 特攻/ }).click();
+await page.waitForTimeout(150);
+const evsQuick = await page.locator('.stat-table .s-ev input[type=number]').evaluateAll((els) => els.map((e) => e.value));
+ok('252速+252特攻快捷设置正确', evsQuick.join(',') === '0,0,0,252,252,0', evsQuick.join(','));
+// EV 总和超过 510 时仍可输入（只报错不锁死）
+const evInputs = page.locator('.stat-table .s-ev input[type=number]');
+await evInputs.nth(1).fill('252'); await evInputs.nth(1).press('Tab'); await page.waitForTimeout(120);
+await evInputs.nth(2).fill('252'); await evInputs.nth(2).press('Tab'); await page.waitForTimeout(120);
+const evsOver = await evInputs.evaluateAll((els) => els.map((e) => e.value));
+ok('EV 总和 756 仍可输入未锁死', evsOver.join(',') === '0,252,252,252,252,0' && !(await evInputs.nth(3).isDisabled()), evsOver.join(','));
+ok('EV 超 510 显示红色错误提示', (await page.locator('.stat-card .section-title .pill').first().getAttribute('class'))?.includes('pill-red'));
+await page.getByRole('button', { name: /清空努力值/ }).click();
+await page.waitForTimeout(150);
 
 // 切换宝可梦
 await page.locator('.mon-item').nth(1).click();
@@ -56,8 +82,8 @@ ok('切换到猴怪显示 Lv.24 性格怕寂寞', (await page.locator('.mon-head
 await page.locator('.move-slot').first().click();
 await page.waitForSelector('.sheet');
 const tabs = await page.locator('.extra-bar button').allInnerTexts();
-ok('招式选择器有 ROM 学习表分区', tabs.some((t) => t.includes('ROM 学习表')) && tabs.some((t) => t.includes('升级')) && tabs.some((t) => t.includes('全部')), tabs.join('/'));
-await page.locator('.extra-bar button', { hasText: '升级' }).click();
+ok('招式选择器有合法/升级/蛋招式/技能机/全部分区', tabs.some((t) => t.includes('合法')) && tabs.some((t) => t.includes('升级')) && tabs.some((t) => t.includes('蛋招式')) && tabs.some((t) => t.includes('技能机')) && tabs.some((t) => t.includes('全部')), tabs.join('/'));
+await page.locator('.extra-bar button', { hasText: '升级招式' }).click();
 await page.waitForTimeout(150);
 const listText = await page.locator('.sheet .list').innerText();
 ok('升级招式列表包含等级', /Lv\.\d+/.test(listText));
@@ -91,6 +117,19 @@ await page.screenshot({ path: `${OUT}/04-bag.png` });
 await page.locator('.pocket', { hasText: '树果' }).click();
 await page.waitForTimeout(150);
 ok('树果分类显示橙橙果 ×7', (await page.locator('.stack').first().locator('input').inputValue()) === '7');
+// 招式学习器口袋
+await page.locator('.pocket', { hasText: '招式学习器' }).click();
+await page.waitForTimeout(150);
+ok('技能机口袋列出 280 个技能机位', (await page.locator('.tm-row').count()) === 280);
+ok('技能机口袋显示已持有一般 7 个等条目', (await page.locator('.tm-row.owned').count()) === 14);
+await page.locator('.tm-row').filter({ hasText: '十万伏特' }).click();
+await page.waitForTimeout(150);
+ok('点击可添加十万伏特技能机', (await page.locator('.tm-row.owned').count()) === 15);
+await page.screenshot({ path: `${OUT}/04b-tm-pocket.png` });
+// 宝物分类
+await page.locator('.pocket', { hasText: '宝物' }).click();
+await page.waitForTimeout(150);
+ok('宝物口袋显示大蘑菇', (await page.locator('.bag-list').innerText()).includes('大蘑菇'));
 
 // 盒子
 await page.locator('.nav-item', { hasText: '盒子' }).click();
@@ -123,6 +162,30 @@ await page.waitForTimeout(250);
 ok('在空格新建后盒子有 5 只', (await page.locator('.slot-card.filled').count()) === 5);
 ok('新宝可梦默认是 Lv.5 伊布', (await page.locator('.box-editor .be-title').innerText()).includes('伊布') && (await page.locator('.box-editor .be-grid input[type=number]').first().inputValue()) === '5');
 await page.screenshot({ path: `${OUT}/05b-boxes-new.png` });
+// 盒子新宝可梦可选地区形态：新建洗翠风速狗
+await page.locator('.slot-card').nth(5).click();
+await page.waitForTimeout(120);
+await page.locator('.empty-create-row .picker-btn').click();
+await page.waitForSelector('.sheet');
+await page.locator('.sheet input.search').fill('风速狗');
+await page.waitForTimeout(120);
+await page.locator('.sheet .list .row', { hasText: '风速狗' }).first().click();
+await page.waitForTimeout(150);
+const formSel = page.locator('.empty-create-row select');
+ok('选择风速狗后出现形态选择', await formSel.count() === 1);
+await formSel.selectOption('1');
+await page.getByRole('button', { name: /在此新建宝可梦/ }).click();
+await page.waitForTimeout(200);
+ok('新建洗翠风速狗成功', (await page.locator('.box-editor .be-title').innerText()).includes('风速狗') && (await page.locator('.box-editor .be-title').innerText()).includes('洗翠风速狗'));
+const boxAbilityBtns = page.locator('.box-editor .ability-list button');
+ok('盒子特性槽按钮显示 3 个', (await boxAbilityBtns.count()) === 3);
+await boxAbilityBtns.nth(2).click();
+await page.waitForTimeout(150);
+ok('盒子切换隐藏特性生效', (await boxAbilityBtns.nth(2).getAttribute('class'))?.includes('btn-primary'));
+await page.getByRole('button', { name: /默认名/ }).last().click();
+await page.waitForTimeout(150);
+ok('盒子昵称可恢复默认种族名', (await page.locator('.box-editor input[placeholder*="中文昵称"]').first().inputValue()) === '风速狗');
+await page.screenshot({ path: `${OUT}/05c-boxes-form.png` });
 
 
 // 训练家
@@ -145,6 +208,18 @@ await download.saveAs(dlPath);
 ok('导出文件名为 *_EDITED.sav', download.suggestedFilename().endsWith('_EDITED.sav'), download.suggestedFilename());
 ok('导出文件为 131072 字节', fs.statSync(dlPath).size === 131072, String(fs.statSync(dlPath).size));
 fs.writeFileSync(`${OUT}/result.json`, JSON.stringify({ results, errors, out: OUT, exported: dlPath }, null, 2));
+
+// .srm 导入（导出仍为 .sav）
+if (fs.existsSync(SRM)) {
+  const pSrm = await ctx.newPage();
+  await pSrm.goto(URL, { waitUntil: 'networkidle' });
+  await pSrm.setInputFiles('input[type=file]', SRM);
+  await pSrm.waitForSelector('.mon-item');
+  ok('.srm 存档可正常导入', (await pSrm.locator('.mon-head').innerText()).includes('皮卡丘') && (await pSrm.locator('.mon-item').filter({ hasText: '皮卡丘' }).count()) === 1 && (await pSrm.locator('.mon-item').filter({ hasText: '空槽位' }).count()) === 5);
+  const [dlSrm] = await Promise.all([pSrm.waitForEvent('download'), pSrm.locator('.dl-btn').click()]);
+  ok('.srm 导入后导出为 *_EDITED.sav', dlSrm.suggestedFilename().endsWith('_EDITED.sav'), dlSrm.suggestedFilename());
+  await pSrm.close();
+}
 
 // 响应式截图
 for (const [name, w, h] of [['mobile-390x844', 390, 844], ['mobile-landscape-844x390', 844, 390], ['tablet-768x1024', 768, 1024], ['tablet-landscape-1024x768', 1024, 768]]) {
