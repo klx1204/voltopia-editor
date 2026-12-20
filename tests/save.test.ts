@@ -29,7 +29,8 @@ import {
   PARTY_NAMES_OFF,
 } from '../src/lib/save';
 import { checkMoveFor } from '../src/lib/legality';
-import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getAbilitySlots, getItem, gameItems, tmList } from '../src/lib/data';
+import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getFormInfo, getAbilitySlots, getItem, gameItems, tmList, learnsets } from '../src/lib/data';
+import { buildMovePickerItems } from '../src/lib/movePicker';
 
 const TMP_DIR = process.env.TMPDIR || '/tmp';
 
@@ -285,4 +286,36 @@ test('.srm 电池存档与 .sav 同格式可导入', () => {
   assert.equal(getMoney(s.payload), 3000);
   const p = readRecord(s.payload, 0);
   assert.equal(p.species, 25); assert.equal(p.form, 1); assert.equal(p.level, 5);
+});
+
+
+test('招式选择器分类与来源标签（物理/特殊/变化 + 单一来源列）', () => {
+  const all = buildMovePickerItems(937, 100, 0, 'all');
+  assert.deepEqual(Array.from(new Set(all.map((i) => i.group))).sort(), ['变化', '特殊', '物理'].sort());
+  const bitter = all.find((i) => i.id === 891);
+  assert.ok(bitter);
+  assert.equal(bitter.badge, '升级 Lv.48');
+  assert.equal(bitter.group, '物理');
+  assert.equal((bitter as unknown as Record<string, unknown>).right, undefined);
+  const tmItems = buildMovePickerItems(25, 100, 1, 'tm');
+  assert.ok(tmItems.length > 0);
+  for (const it of tmItems) {
+    assert.ok(it.badge?.includes('技能机'), `${it.zh}: ${it.badge}`);
+    assert.ok(!it.badge?.includes('升级 Lv.') || it.badge?.includes('技能机'));
+  }
+  const first = tmItems.find((i) => i.badge?.startsWith('技能机 '));
+  assert.ok(first && /^技能机 [^ ]+\d+$/.test(first.badge!));
+});
+
+test('搭档皮卡丘特性回退到种族特性槽（静电/避雷针）', () => {
+  const pika1 = getFormInfo(25, 1);
+  assert.ok(pika1);
+  assert.ok(!pika1.abilities.includes('无'));
+  assert.deepEqual(getAbilitySlots(25, 1), ['静电', '静电', '避雷针']);
+  assert.equal(getForms(25)[0].form, 1);
+  assert.equal(getForms(25)[0].zh, '搭档皮卡丘');
+  // 424 个形态全部有独立（或回退）学习表条目
+  const formKeys = Object.keys(learnsets).filter((k) => k.includes(':'));
+  assert.equal(formKeys.length, 424);
+  assert.ok(getLearnset(25, 1)?.levelUp.some((e) => e.move === 417 && e.level === 1));
 });

@@ -194,7 +194,10 @@ export function getFormInfo(speciesId: number, form = 0): FormInfo | null {
   if (!sp) return null;
   if (form > 0) {
     const f = getForms(speciesId).find((x) => x.form === form);
-    if (f) return f;
+    if (f) {
+      const usable = (f.abilities || []).filter((a) => a && a !== '无' && a !== '未知' && a !== '-' && a !== '—');
+      return { ...f, abilities: usable.length ? usable : sp.abilities };
+    }
   }
   return { form: 0, zh: sp.zh, en: sp.en, types: sp.types, abilities: sp.abilities, base: sp.base };
 }

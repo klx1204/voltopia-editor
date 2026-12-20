@@ -8,6 +8,7 @@
     right?: string;
     badge?: string;
     badgeKind?: string;
+    group?: string;
     disabled?: boolean;
   }
   let {
@@ -44,16 +45,31 @@
       q = '';
       filter = 'all';
       const opts = new Map<string, string>();
-      for (const it of items) if (it.badge && !opts.has(it.badge)) opts.set(it.badge, it.badge);
-      filterOptions = Array.from(opts.entries()).map(([key, label]) => ({ key, label }));
+      const useGroup = items.some((it) => it.group !== undefined);
+      for (const it of items) {
+        const key = useGroup ? it.group : it.badge;
+        if (key && !opts.has(key)) opts.set(key, key);
+      }
+      let entries = Array.from(opts.entries());
+      if (useGroup) {
+        const order = ['物理', '特殊', '变化'];
+        entries = entries.sort((a, b) => {
+          const ia = order.indexOf(a[0]);
+          const ib = order.indexOf(b[0]);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        });
+      }
+      filterOptions = entries.map(([key, label]) => ({ key, label }));
       queueMicrotask(() => inputEl?.focus());
     }
   });
 
   const filtered = $derived.by(() => {
     const kw = q.trim().toLowerCase();
+    const useGroup = items.some((it) => it.group !== undefined);
     return items.filter((it) => {
-      if (filter !== 'all' && it.badge !== filter) return false;
+      const key = useGroup ? it.group : it.badge;
+      if (filter !== 'all' && key !== filter) return false;
       if (!kw) return true;
       return (
         it.zh.toLowerCase().includes(kw) ||
@@ -61,7 +77,8 @@
         String(it.id) === kw ||
         String(it.id).padStart(4, '0').includes(kw) ||
         (it.sub || '').toLowerCase().includes(kw) ||
-        (it.badge || '').toLowerCase().includes(kw)
+        (it.badge || '').toLowerCase().includes(kw) ||
+        (it.group || '').toLowerCase().includes(kw)
       );
     });
   });

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { gameState, BOX_COUNT, BOX_SLOTS, type EditorState } from '../lib/state.svelte';
-  import { getSpecies, getMove, getItem, speciesList, moveList, gameItems, natures, getLegalMoves, getMoveSources, getNature, encodeNickname, NICKNAME_MAX_GLYPHS, TYPE_COLORS, TYPE_EN, getFormInfo, getForms, getAbilitySlots, getTm, tmLabel } from '../lib/data';
+  import { getSpecies, getMove, getItem, speciesList, gameItems, natures, getNature, encodeNickname, NICKNAME_MAX_GLYPHS, TYPE_COLORS, TYPE_EN, getFormInfo, getForms, getAbilitySlots, getTm, tmLabel } from '../lib/data';
   import { checkMoveFor, STAT_KEYS, STAT_LABELS, type StatKey, expForLevel, validateMon } from '../lib/legality';
+  import { buildMovePickerItems, type MoveTab } from '../lib/movePicker';
   import Picker from './Picker.svelte';
 
   const gs: EditorState = gameState;
@@ -39,7 +40,7 @@
   let newForm = $state(0);
   const newForms = $derived(getForms(newSpecies));
   let moveIndex = $state(0);
-  let moveTab = $state<'legal' | 'level' | 'tm' | 'all'>('legal');
+  let moveTab = $state<MoveTab>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   const typeColor = (t: string) => TYPE_COLORS[t] || '#888';
@@ -53,66 +54,7 @@
   );
   const itemItems = $derived(gameItems.map((it) => ({ id: it.id, zh: it.zh, en: it.en, sub: it.pocket || '', right: `#${it.id}` })));
 
-  const moveItems = $derived.by(() => {
-    if (!rec) return [];
-    const lv = getLegalMoves(rec.species, rec.level, rec.form);
-    const sources = new Map<number, string[]>();
-    const add = (id: number, label: string) => {
-      if (!id) return;
-      const a = sources.get(id) || [];
-      if (!a.includes(label)) a.push(label);
-      sources.set(id, a);
-    };
-    for (const e of lv.levelUp) if (e.move) add(e.move, `level:${e.level ?? 0}`);
-    for (const m of lv.egg) add(m, 'egg');
-    for (const m of lv.tm) add(m, 'tm');
-    for (const m of lv.tutor) add(m, 'tutor');
-    const tags = (id: number) => sources.get(id) || [];
-    const chosen = moveTab === 'all' ? moveList.map((m) => m.id).filter((x) => x != null) : Array.from(sources.keys());
-    const lvlMap = new Map<number, number>();
-    for (const e of lv.levelUp) if (e.move && !lvlMap.has(e.move)) lvlMap.set(e.move, e.level ?? 0);
-    if (moveTab === 'level') chosen.sort((a, b) => (lvlMap.get(a) ?? 999) - (lvlMap.get(b) ?? 999) || a - b);
-    else chosen.sort((a, b) => a - b);
-    const out = [];
-    for (const id of chosen) {
-      const t = tags(id);
-      if (moveTab === 'level' && !t.some((x) => x.startsWith('level:'))) continue;
-      if (moveTab === 'tm' && !t.includes('tm')) continue;
-      const m = getMove(id);
-      if (!m) continue;
-      let badge = '非法', kind = 'illegal', right: string | undefined;
-      if (t.length) {
-        const prefer = moveTab === 'tm' ? 'tm' : undefined;
-        const first = prefer && t.includes(prefer) ? prefer : t[0];
-        if (first.startsWith('level:')) {
-          const l = Number(first.split(':')[1]);
-          badge = l ? `Lv.${l}` : '升级';
-          kind = 'level';
-        } else if (first === 'tm') {
-          const src = getMoveSources(rec.species, id, rec.form).find((x) => x.kind === 'tm');
-          const tm = src?.tmH != null ? getTm(src.tmH) : undefined;
-          badge = tm ? `技能机 ${tm.tag}` : '技能机';
-          kind = 'tm';
-        } else {
-          badge = '教学';
-          kind = 'tutor';
-        }
-        const rights: string[] = [];
-        const ls = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
-        if (ls.length) rights.push(`Lv.${Math.min(...ls)}`);
-        if (t.includes('tm')) rights.push('技能机');
-        if (t.includes('tutor')) rights.push('教学');
-        right = rights.length ? rights.join(' · ') : undefined;
-      }
-      const lvlsAll = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
-      const onlyLevel = t.length > 0 && t.every((x) => x.startsWith('level:'));
-      const okNow = t.length > 0 && (!onlyLevel || lvlsAll.length === 0 || Math.min(...lvlsAll) <= rec.level);
-      if (moveTab !== 'all' && !okNow) continue;
-      const shownBadge = okNow ? badge : t.length ? `需Lv.${Math.min(...lvlsAll)}` : '非法';
-      out.push({ id, zh: m.zh, en: m.en, sub: `${m.type} · ${m.cat}${m.power != null ? ` · ${m.power}` : ''} · PP ${m.pp}`, badge: shownBadge, badgeKind: okNow ? kind : 'illegal', right, disabled: !okNow });
-    }
-    return out;
-  });
+  const moveItems = $derived(rec ? buildMovePickerItems(rec.species, rec.level, rec.form, moveTab) : []);
 
   const allSlots = $derived(gs.boxes);
 

@@ -8,8 +8,6 @@
     moveList,
     gameItems,
     natures,
-    getLegalMoves,
-    getMoveSources,
     getNature,
     encodeNickname,
     NICKNAME_MAX_GLYPHS,
@@ -22,6 +20,7 @@
     TYPE_EN,
   } from '../lib/data';
   import { computeStats, checkMoveFor, STAT_KEYS, STAT_LABELS, type StatKey, expForLevel } from '../lib/legality';
+  import { buildMovePickerItems, type MoveTab } from '../lib/movePicker';
   import Picker from './Picker.svelte';
 
   const gs: EditorState = gameState;
@@ -51,7 +50,7 @@
   let speciesPicker = $state(false);
   let itemPicker = $state(false);
   let movePicker = $state<{ open: boolean; index: number }>({ open: false, index: 0 });
-  let moveTab = $state<'legal' | 'level' | 'tm' | 'all'>('legal');
+  let moveTab = $state<MoveTab>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   function num(e: Event): number {
@@ -81,111 +80,7 @@
     })),
   );
 
-  const moveItems = $derived.by(() => {
-    if (!rec) return [];
-    const lv = getLegalMoves(rec.species, rec.level, rec.form);
-    const out: Array<{
-      id: number;
-      zh: string;
-      en: string;
-      sub?: string;
-      right?: string;
-      badge?: string;
-      badgeKind?: string;
-      disabled?: boolean;
-    }> = [];
-    const pushMove = (id: number, badge: string, badgeKind: string, right?: string) => {
-      const m = getMove(id);
-      if (!m) return;
-      out.push({
-        id,
-        zh: m.zh,
-        en: m.en,
-        sub: `${m.type} · ${m.cat}${m.power != null ? ` · ${m.power}` : ''}${m.acc != null ? ` · ${m.acc}%` : ''} · PP ${m.pp}`,
-        right,
-        badge,
-        badgeKind,
-      });
-    };
-    const sources = new Map<number, string[]>();
-    const addSource = (id: number, label: string) => {
-      if (!id) return;
-      const arr = sources.get(id) || [];
-      if (!arr.includes(label)) arr.push(label);
-      sources.set(id, arr);
-    };
-    for (const e of lv.levelUp) {
-      if (e.move) addSource(e.move, `level:${e.level ?? 0}`);
-    }
-    for (const m of lv.egg) addSource(m, 'egg');
-    for (const m of lv.tm) addSource(m, 'tm');
-    for (const m of lv.tutor) addSource(m, 'tutor');
-
-    const tags = (id: number) => sources.get(id) || [];
-    const primaryBadge = (id: number, prefer?: string): { badge: string; kind: string } => {
-      const t = tags(id);
-      const pick = prefer && t.includes(prefer) ? prefer : t[0];
-      if (pick?.startsWith('level:')) {
-        const l = Number(pick.split(':')[1]);
-        return { badge: l ? `Lv.${l}` : '升级', kind: 'level' };
-      }
-      if (pick === 'tm') {
-        const src = getMoveSources(rec.species, id, rec.form).find((x) => x.kind === 'tm');
-        const tm = src?.tmH != null ? getTm(src.tmH) : undefined;
-        return { badge: tm ? `技能机 ${tm.tag}` : '技能机', kind: 'tm' };
-      }
-      if (pick === 'tutor') return { badge: '教学', kind: 'tutor' };
-      return { badge: '非法', kind: 'illegal' };
-    };
-    const want = (kind: string) => {
-      if (moveTab === 'legal' || moveTab === 'all') return true;
-      return (id: number) => {
-        void id;
-        return true;
-      };
-    };
-    void want;
-    const matches = (id: number) => {
-      const t = tags(id);
-      if (moveTab === 'level') return t.some((x) => x.startsWith('level:'));
-      if (moveTab === 'tm') return t.includes('tm');
-      return true;
-    };
-    const chosen = moveTab === 'all' ? moveList.map((m) => m.id) : Array.from(sources.keys());
-    if (moveTab === 'level') {
-      // 升级招式按学习等级排序
-      const lvl = new Map<number, number>();
-      for (const e of lv.levelUp) {
-        if (e.move && !lvl.has(e.move)) lvl.set(e.move, e.level ?? 0);
-      }
-      chosen.sort((a, b) => (lvl.get(a) ?? 999) - (lvl.get(b) ?? 999) || a - b);
-    } else {
-      chosen.sort((a, b) => a - b);
-    }
-    for (const id of chosen) {
-      if (!id) continue;
-      if (moveTab !== 'all' && !matches(id)) continue;
-      const t = tags(id);
-      const pref = moveTab === 'tm' ? 'tm' : undefined;
-      const b = t.length ? primaryBadge(id, pref) : { badge: '非法', kind: 'illegal' };
-      const lvls = t
-        .filter((x) => x.startsWith('level:'))
-        .map((x) => Number(x.split(':')[1]))
-        .filter((n) => n > 0);
-      const onlyLevel = t.length > 0 && t.every((x) => x.startsWith('level:'));
-      const okNow = t.length > 0 && (!onlyLevel || lvls.length === 0 || Math.min(...lvls) <= rec.level);
-      if (moveTab !== 'all' && !okNow) continue;
-      const rights: string[] = [];
-      if (lvls.length) rights.push(`Lv.${Math.min(...lvls)}`);
-      if (t.includes('tm')) rights.push('技能机');
-      if (t.includes('tutor')) rights.push('教学');
-      const right = rights.length ? rights.join(' · ') : undefined;
-      const shown = okNow ? b : { badge: t.length ? `需Lv.${Math.min(...lvls)}` : '非法', kind: 'illegal' };
-      pushMove(id, shown.badge, shown.kind, right);
-      if (!okNow) out[out.length - 1].disabled = true;
-    }
-    return out;
-  });
+  const moveItems = $derived(rec ? buildMovePickerItems(rec.species, rec.level, rec.form, moveTab) : []);
 
   function applyNickname(e: Event) {
     const input = e.currentTarget as HTMLInputElement;

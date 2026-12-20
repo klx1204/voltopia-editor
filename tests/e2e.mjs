@@ -94,7 +94,28 @@ await page.waitForTimeout(150);
 const rowCount = await page.locator('.sheet .list .row:not(.clear-row)').count();
 ok('招式搜索有结果（Low）', rowCount > 0, String(rowCount));
 await page.screenshot({ path: `${OUT}/03-move-search.png` });
-await page.keyboard.press('Escape');
+// 第二排分类应为全部 / 物理 / 特殊 / 变化
+const catChips = (await page.locator('.sheet .filters .chip').allInnerTexts()).map((x) => x.replace(/\s*\d+$/, '').trim());
+ok('招式分类第二排为全部/物理/特殊/变化', catChips.join(',') === '全部,物理,特殊,变化', catChips.join(','));
+await page.locator('.sheet .filters .chip', { hasText: '物理' }).click();
+await page.waitForTimeout(120);
+const physOnly = await page.locator('.sheet .list .row:not(.clear-row) .row-sub').allInnerTexts();
+ok('按物理分类筛选后只显示物理招式', physOnly.length > 0 && physOnly.every((t) => t.includes('· 物理')), String(physOnly.length));
+await page.locator('.sheet .head button[aria-label="关闭"]').click();
+await page.waitForTimeout(150);
+// 皮卡丘：搭档形态特性应为 静电/避雷针（不是“无”）
+await page.locator('.mon-item').nth(5).click();
+await page.waitForTimeout(150);
+const pikaAbilities = await page.locator('.mon-head .ability-list').innerText();
+ok('搭档皮卡丘特性显示静电/避雷针且不含无', pikaAbilities.includes('静电') && pikaAbilities.includes('避雷针') && !pikaAbilities.includes('无'), pikaAbilities.replace(/\n/g, ' '));
+// 技能机来源只显示一列且不与右侧重复
+await page.locator('.move-slot').first().click();
+await page.waitForSelector('.sheet');
+await page.locator('.extra-bar button', { hasText: '技能机（' }).click();
+await page.waitForTimeout(150);
+const tmFirstRow = page.locator('.sheet .list .row:not(.clear-row)').first();
+ok('技能机招式行右侧只有单列来源', (await tmFirstRow.locator('.row-right').count()) === 0 && (await tmFirstRow.locator('.badge').innerText()).startsWith('技能机 '), (await tmFirstRow.locator('.badge').innerText()));
+await page.locator('.sheet .head button[aria-label="关闭"]').click();
 await page.waitForTimeout(150);
 
 // 背包
@@ -102,17 +123,52 @@ await page.locator('.nav-item', { hasText: '背包' }).click();
 await page.waitForSelector('.stack');
 const stacksReply = await page.locator('.stack').count();
 ok('回复分类显示 6 种道具', stacksReply === 6, String(stacksReply));
-await page.getByRole('button', { name: /添加道具/ }).first().click();
+// 回复口袋添加道具只应出现回复道具
+await page.locator('.bag-head .btn-primary').click();
+await page.waitForSelector('.sheet');
+await page.locator('.sheet input.search').fill('大师球');
+await page.waitForTimeout(150);
+ok('回复口袋添加道具不显示精灵球', (await page.locator('.sheet .list .row:not(.clear-row)').count()) === 0);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(120);
+// 精灵球口袋添加道具
+await page.locator('.pocket', { hasText: '精灵球' }).click();
+await page.waitForTimeout(120);
+await page.locator('.bag-head .btn-primary').click();
 await page.waitForSelector('.sheet');
 await page.locator('.sheet input.search').fill('大师球');
 await page.waitForTimeout(150);
 const addRow = page.locator('.sheet .list .row', { hasText: '大师球' }).first();
-ok('添加道具搜索命中大师球', (await addRow.count()) > 0);
+ok('精灵球口袋添加道具搜索命中大师球', (await addRow.count()) > 0);
 await addRow.click();
 await page.waitForTimeout(200);
-ok('添加大师球后自动跳到精灵球分类', (await page.locator('.pocket.active').innerText()).includes('精灵球'));
+ok('添加大师球后保持在精灵球分类', (await page.locator('.pocket.active').innerText()).includes('精灵球'));
 ok('精灵球分类包含大师球', (await page.locator('.bag-list').innerText()).includes('大师球'));
 await page.screenshot({ path: `${OUT}/04-bag.png` });
+// 超级石口袋只能添加超级石
+await page.locator('.pocket', { hasText: '超级石' }).click();
+await page.waitForTimeout(120);
+await page.locator('.bag-head .btn-primary').click();
+await page.waitForSelector('.sheet');
+await page.locator('.sheet input.search').fill('大师球');
+await page.waitForTimeout(120);
+ok('超级石口袋添加道具不显示大师球', (await page.locator('.sheet .list .row:not(.clear-row)').count()) === 0);
+await page.locator('.sheet input.search').fill('妙蛙花');
+await page.waitForTimeout(120);
+ok('超级石口袋添加道具可搜索妙蛙花进化石', (await page.locator('.sheet .list .row:not(.clear-row)').count()) > 0);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(120);
+// 全部口袋可看/添加全部
+await page.locator('.pocket', { hasText: '全部' }).first().click();
+await page.waitForTimeout(120);
+ok('全部口袋包含普通道具与精灵球', (await page.locator('.bag-list').innerText()).includes('大师球') && (await page.locator('.bag-list').innerText()).includes('伤药'));
+await page.locator('.bag-head .btn-primary').click();
+await page.waitForSelector('.sheet');
+await page.locator('.sheet input.search').fill('大师球');
+await page.waitForTimeout(120);
+ok('全部口袋添加道具可显示全部道具', (await page.locator('.sheet .list .row:not(.clear-row)').count()) > 0);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(120);
 // 切换树果
 await page.locator('.pocket', { hasText: '树果' }).click();
 await page.waitForTimeout(150);

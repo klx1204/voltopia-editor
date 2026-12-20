@@ -153,6 +153,7 @@ for sp, gfs in sorted(game_forms.items()):
     if not d: continue
     dforms = d.get('forms', [])
     base_stats = base_from(d['stats'][0]['data']) if d.get('stats') else None
+    base_abilities = [a['name'] for a in dforms[0].get('abilities', [])] if dforms else []
     entries = []
     special = {
         25: [3, 4], # 搭档皮卡丘, 超极巨化皮卡丘
@@ -167,7 +168,7 @@ for sp, gfs in sorted(game_forms.items()):
             zh = f'{d["name_zh"]}（形态{f}）'
             en = f'{d["name_en"]} (Form {f})'
             types = dforms[0].get('types', []) if dforms else []
-            abilities = [a['name'] for a in dforms[0].get('abilities', [])] if dforms else []
+            abilities = base_abilities
             base = base_stats
         else:
             df = dforms[ds_idx]
@@ -175,6 +176,9 @@ for sp, gfs in sorted(game_forms.items()):
             en = en_form(zh, d['name_en'], f)
             types = df.get('types', [])
             abilities = [a['name'] for a in df.get('abilities', [])]
+            usable_abs = [a for a in abilities if a and a not in ('无', '未知', '-', '—')]
+            if not usable_abs:
+                abilities = base_abilities
             base = None
             # 按 stats[].form 名称匹配
             for st in d.get('stats', []):

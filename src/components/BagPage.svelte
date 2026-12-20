@@ -8,6 +8,7 @@
   const zh = (z: string, e: string) => (lang === 'zh' ? z : lang === 'en' ? e : z);
 
   const POCKETS = [
+    { key: '全部', zh: '全部', en: 'All', icon: '∞', color: '#b8b2d8' },
     { key: '回复', zh: '回复', en: 'Medicine', icon: '✚', color: '#6ee7a8' },
     { key: '精灵球', zh: '精灵球', en: 'Poké Balls', icon: '◉', color: '#ff6b7a' },
     { key: '战斗', zh: '战斗', en: 'Battle', icon: '⚔', color: '#ffb347' },
@@ -51,6 +52,7 @@
       const k = pocketOf(s.itemId);
       m[k] = (m[k] || 0) + 1;
     }
+    m['全部'] = gs.bag.length;
     m['招式学习器'] = ownedTms.size;
     return m;
   });
@@ -71,8 +73,8 @@
     });
   });
   const inPocket = $derived(
-    gs.bag
-      .filter((s) => pocketOf(s.itemId) === gs.bagPocket)
+    (gs.bagPocket === '全部' ? gs.bag : gs.bag.filter((s) => pocketOf(s.itemId) === gs.bagPocket))
+      .slice()
       .sort((a, b) => a.itemId - b.itemId),
   );
   const shown = $derived.by(() => {
@@ -89,16 +91,20 @@
   });
   const totalStacks = $derived(gs.bag.length);
 
-  const addItems = $derived(
-    gameItems.map((it) => ({
+  const addItems = $derived.by(() => {
+    // 当前口袋只允许添加该分类道具；「全部」口袋才显示全部道具
+    const pool = gs.bagPocket === '全部' || gs.bagPocket === '招式学习器'
+      ? gameItems
+      : gameItems.filter((it) => pocketOf(it.id) === gs.bagPocket);
+    return pool.map((it) => ({
       id: it.id,
       zh: it.zh,
       en: it.en,
       sub: it.pocket ? `${zh('分类', 'Pocket')}: ${it.pocket}` : '',
       right: counts.get(it.id) ? `×${counts.get(it.id)}` : '',
       badge: it.pocket || undefined,
-    })),
-  );
+    }));
+  });
 
   function change(itemId: number, delta: number) {
     const cur = counts.get(itemId) ?? 0;
@@ -108,7 +114,7 @@
   function onAdd(id: number) {
     const cur = counts.get(id) ?? 0;
     gs.setBag(id, Math.max(1, cur));
-    gs.bagPocket = pocketOf(id);
+    if (gs.bagPocket !== '全部') gs.bagPocket = pocketOf(id);
     gs.toast('ok', `已添加 ${itemName(id, 'zh')}（${itemName(id, 'en')}）`);
   }
   /** 当前游戏内合法的最小持有数 */
@@ -122,7 +128,9 @@
         <h2>{zh('背包', 'Bag')}</h2>
         <div class="muted sub">{lang === 'en' ? `${totalStacks} item stacks · counts written straight to the save` : `共 ${totalStacks} 种道具 · 计数直接写入存档`}</div>
       </div>
-      <button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh('添加道具', 'Add item')}</button>
+      {#if gs.bagPocket !== '招式学习器'}
+        <button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh(`添加到${gs.bagPocket}`, `Add to ${gs.bagPocket}`)}</button>
+      {/if}
     </div>
 
     <div class="pockets" role="tablist" aria-label="Bag pockets">
@@ -204,7 +212,7 @@
         <div class="empty">
           <div class="empty-big">{q ? zh('没有匹配的道具', 'No matching items') : zh('这个分类还是空的', 'This pocket is empty')}</div>
           <p class="muted">{q ? zh('换个关键词试试。', 'Try another keyword.') : zh('点击右上角「添加道具」从游戏道具表中挑选。', 'Use “Add item” to pick from the game item table.')}</p>
-          {#if !q}<button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh('添加道具', 'Add item')}</button>{/if}
+          {#if !q && gs.bagPocket !== '招式学习器'}<button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh('添加道具', 'Add item')}</button>{/if}
         </div>
       {/each}
     </div>
@@ -225,7 +233,7 @@
 
 <Picker
   open={addOpen}
-  title={zh('添加道具', 'Add item')}
+  title={gs.bagPocket === '全部' ? zh('添加道具（全部分类）', 'Add item (all pockets)') : zh(`添加道具 · ${gs.bagPocket}`, `Add item · ${gs.bagPocket}`)}
   subtitle={zh('从游戏道具表中选择，中英文或编号搜索', 'Pick from the game item table; search Chinese, English or ID')}
   items={addItems}
   selected={0}
