@@ -30,7 +30,7 @@ await page.waitForTimeout(200);
 const ivInputs = page.locator('.stat-table .s-iv input[type=number]');
 const ivs = await ivInputs.evaluateAll((els) => els.map((e) => e.value));
 ok('6V 按钮把六项个体值设为 31', ivs.join(',') === '31,31,31,31,31,31', ivs.join(','));
-ok('能力值按 6V 重算（特防 49→51）', (await page.locator('.stat-table .stat-row').nth(6).locator('.s-cur').innerText()).includes('51'));
+ok('能力值按 6V 重算（皮皮攻击 17→20）', (await page.locator('.stat-table .stat-row').nth(2).locator('.s-cur').innerText()).includes('20'));
 
 // 5V+0攻
 await page.getByRole('button', { name: /5V \+ 0/ }).click();
@@ -86,17 +86,28 @@ ok('树果分类显示橙橙果 ×7', (await page.locator('.stack').first().loca
 // 盒子
 await page.locator('.nav-item', { hasText: '盒子' }).click();
 await page.waitForSelector('.slot-card');
-ok('盒子 1 共 6 个槽位', (await page.locator('.slot-card').count()) === 6);
+ok('盒子 1 共 20 个槽位', (await page.locator('.slot-card').count()) === 20);
+ok('盒子只显示占位列表里的 4 只', (await page.locator('.slot-card.filled').count()) === 4);
 ok('盒子首位为皮皮 Lv.13', (await page.locator('.slot-card').first().innerText()).includes('皮皮') && (await page.locator('.slot-card').first().innerText()).includes('Lv.13'));
 await page.locator('.slot-card').nth(1).click();
 await page.waitForTimeout(150);
 ok('第二位小拳石带闪光标记', (await page.locator('.box-editor .be-title').innerText()).includes('闪光'));
+ok('第四位是闪光暴鲤龙 Lv.20', (await page.locator('.slot-card.filled').nth(3).innerText()).includes('暴鲤龙') && (await page.locator('.slot-card.filled').nth(3).innerText()).includes('Lv.20'));
 await page.screenshot({ path: `${OUT}/05-boxes.png` });
 // 盒子 6V
 await page.locator('.box-editor').getByRole('button', { name: '6V', exact: true }).click();
 await page.waitForTimeout(150);
 const boxIvs = await page.locator('.box-editor .s-iv input[type=number]').evaluateAll((els) => els.map((e) => e.value));
 ok('盒子 6V 生效', boxIvs.join(',') === '31,31,31,31,31,31', boxIvs.join(','));
+// 在空的第 5 位新建一只宝可梦，占位列表应追加 5
+await page.locator('.slot-card').nth(4).click();
+await page.waitForTimeout(150);
+await page.getByRole('button', { name: /在此新建宝可梦/ }).click();
+await page.waitForTimeout(250);
+ok('在空格新建后盒子有 5 只', (await page.locator('.slot-card.filled').count()) === 5);
+ok('新宝可梦默认是 Lv.5 伊布', (await page.locator('.box-editor .be-title').innerText()).includes('伊布') && (await page.locator('.box-editor .be-grid input[type=number]').first().inputValue()) === '5');
+await page.screenshot({ path: `${OUT}/05b-boxes-new.png` });
+
 
 // 训练家
 await page.locator('.nav-item', { hasText: '训练家' }).click();

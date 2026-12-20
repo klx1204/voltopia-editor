@@ -18,6 +18,7 @@
   const nature = $derived(getNature(natureId));
   const slots = $derived(Array.from({ length: BOX_SLOTS }, (_, s) => gs.boxSlotInfo(box, s)!));
   const occupied = $derived(slots.filter((s) => s.present).length);
+  const occSlots = $derived(slots.filter((s) => s.present));
   const boxCounts = $derived.by(() => {
     const out: number[] = [];
     for (let b = 0; b < BOX_COUNT; b++) {
@@ -138,13 +139,14 @@
       <div class="box-picker-head">
         <div>
           <div class="side-title">{zh('电脑盒子', 'PC Boxes')}</div>
-          <div class="muted side-sub">{zh('盒子 1 · 6 个槽位', 'Box 1 · 6 slots')}</div>
+          <div class="muted side-sub">{zh('盒子 1 · 20 个槽位', 'Box 1 · 20 slots')}</div>
         </div>
-        <span class="pill pill-volt mono">{occupied}/6</span>
+        <span class="pill pill-volt mono">{occupied}/20</span>
       </div>
       <hr class="hr" />
       <div class="slot-list">
-        {#each slots as s (s.slot)}
+        {#if occSlots.length === 0}<div class="side-empty">{zh('盒子里还没有宝可梦', 'No Pokémon in this box yet')}</div>{/if}
+        {#each occSlots as s (s.slot)}
           {@const ssp = s.present ? getSpecies(s.rec.species) : undefined}
           <button class="bslot" class:active={s.slot === slot} onclick={() => selectSlot(box, s.slot)}>
             <span class="slot-no mono">{s.slot + 1}</span>
@@ -167,7 +169,7 @@
   <section class="box-content">
     <div class="card box-grid-card">
       <div class="section-title">
-        <span>{zh(`盒子 ${box + 1}`, `Box ${box + 1}`)} <span class="muted small">· {occupied}/6</span></span>
+        <span>{zh(`盒子 ${box + 1}`, `Box ${box + 1}`)} <span class="muted small">· {occupied}/20</span></span>
         <span class="muted small">{zh('点击槽位编辑', 'Tap a slot to edit')}</span>
       </div>
       <div class="slot-grid">
@@ -352,7 +354,7 @@
       <div class="card box-editor empty-box">
         <div class="empty-avatar">＋</div>
         <h3>{zh(`盒子 ${box + 1} · 第 ${slot + 1} 位是空的`, `Box ${box + 1} · Slot ${slot + 1} is empty`)}</h3>
-        <p class="muted">{zh('可以直接在这里新建一只宝可梦（默认 Lv.5 皮卡丘，创建后可自由修改种族、等级、IV/EV、招式和闪光）。', 'Create a new Pokémon here (defaults to a Lv.5 Pikachu; species, level, IV/EV, moves and shininess can be edited afterwards).')}</p>
+        <p class="muted">{zh('可以直接在这里新建一只宝可梦（默认 Lv.5 伊布，创建后可自由修改种族、等级、IV/EV、招式和闪光）。', 'Create a new Pokémon here (defaults to a Lv.5 Eevee; species, level, IV/EV, moves and shininess can be edited afterwards).')}</p>
         <button class="btn btn-primary" onclick={create}>＋ {zh('在此新建宝可梦', 'Create Pokémon here')}</button>
       </div>
     {/if}
@@ -534,8 +536,13 @@
   }
   .slot-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .side-empty {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 10px 2px;
   }
   .slot-card {
     display: flex;
@@ -970,6 +977,9 @@
     }
   }
   @media (max-width: 760px) {
+    .slot-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     .be-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -989,7 +999,17 @@
   }
   @media (max-width: 480px) {
     .slot-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .slot-card {
+      min-height: 122px;
+      padding: 10px 4px 8px;
+    }
+    .slot-avatar, .slot-plus {
+      width: 42px;
+      height: 42px;
+      font-size: 18px;
+      border-radius: 12px;
     }
     .be-grid {
       grid-template-columns: 1fr;

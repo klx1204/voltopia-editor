@@ -281,16 +281,23 @@ export function listBag(p: Uint8Array): Array<{ itemId: number; count: number }>
 }
 
 // ---------------------------------------------------------------------------
-// 电脑盒子（SRAM bank 2，文件偏移 0x4000 起）
-// 实测存档中只保存 1 个盒子：6 个 69 字节记录（0x0000–0x019D）。每个记录 =
-// 47 字节宝可梦数据（字段偏移比队伍记录整体提前 1 字节，没有记录头 key 与能力值）
-// + 22 字节名称瓦片缓存。之后的 0x019E–0x1841 在存档中均为 0xFF。
+// 电脑盒子（实测：1 个盒子、20 个槽位）
+//   · 槽位记录：SRAM bank 2（文件偏移 0x4000 起），20 × 69 字节（0x0000–0x0563）
+//     每个记录 = 47 字节宝可梦数据（字段偏移比队伍记录整体提前 1 字节，没有记录头 key 与能力值）
+//     + 22 字节名称瓦片缓存。未使用的槽位通常是 0xFF，也可能残留已移出宝可梦的旧数据。
+//   · 占位列表：SRAM bank 1（文件偏移 0x3210 起，备份副本 0x3690 起），
+//     每字节是 1 起始的槽位编号（1..20），按盒子内显示顺序排列，0 表示列表结束。
+//     只有出现在占位列表里的槽位才会在游戏中显示；移出宝可梦会把它从列表里删掉。
 // ---------------------------------------------------------------------------
 export const BOX_BASE = 0x4000;
 export const BOX_SLOT_SIZE = 69;
-export const BOX_SLOTS = 6;
-export const BOX_BLOCK = BOX_SLOT_SIZE * BOX_SLOTS;
+export const BOX_SLOTS = 20;
+export const BOX_BLOCK = BOX_SLOT_SIZE * BOX_SLOTS; // 1380 (0x564)
 export const BOX_COUNT = 1;
+export const BOX_OCC_MAIN = 0x3210; // SRAM bank 1 主列表
+export const BOX_OCC_BACKUP = 0x3690; // SRAM bank 1 备份列表
+export const BOX_OCC_LEN = BOX_SLOTS;
+
 export interface BoxSlot {
   box: number;
   slot: number;
@@ -300,6 +307,36 @@ export interface BoxSlot {
   nature: number;
   valid: boolean;
 }
+
+/** 读取盒子占位列表，返回 0 起始的槽位编号（按显示顺序）。 */
+export function readBoxOccupancy(raw: Uint8Array): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < BOX_OCC_LEN; i++) {
+    const v = raw[BOX_OCC_MAIN + i];
+    if (v === 0) break;
+    if (v >= 1 && v <= BOX_SLOTS && !out.includes(v - 1)) out.push(v - 1);
+  }
+  return out;
+}
+
+/** 写入盒子占位列表（主列表与备份列表同步，剩余位置清零）。 */
+export function writeBoxOccupancy(raw: Uint8Array, slots: number[]): void {
+  const clean: number[] = [];
+  for (const s of slots) {
+    if (s >= 0 && s < BOX_SLOTS && !clean.includes(s)) clean.push(s);
+  }
+  raw.fill(0, BOX_OCC_MAIN, BOX_OCC_MAIN + BOX_OCC_LEN);
+  raw.fill(0, BOX_OCC_BACKUP, BOX_OCC_BACKUP + BOX_OCC_LEN);
+  clean.forEach((s, i) => {
+    raw[BOX_OCC_MAIN + i] = s + 1;
+    raw[BOX_OCC_BACKUP + i] = s + 1;
+  });
+}
+
+export function boxRecordOffset(slot: number): number {
+  return BOX_BASE + slot * BOX_SLOT_SIZE;
+}
+
 export function readU16LE(b: Uint8Array, o: number) {
   return b[o] | (b[o + 1] << 8);
 }
@@ -363,19 +400,25 @@ export function encodeBoxRecord(rawRec: Uint8Array, rec: RecordFields): void {
   rawRec[0x27] = rec.level & 0xff;
 }
 
+/** 槽位是否在占位列表中；未占用的槽位即使残留旧记录也会返回 present=false。 */
+export function isBoxSlotPresent(raw: Uint8Array, slot: number): boolean {
+  return readBoxOccupancy(raw).includes(slot);
+}
+
 export function readBoxSlot(raw: Uint8Array, box: number, slot: number): BoxSlot {
-  const off = BOX_BASE + box * BOX_BLOCK + slot * BOX_SLOT_SIZE;
+  const occ = box === 0 ? readBoxOccupancy(raw) : [];
+  const present = occ.includes(slot);
+  const off = boxRecordOffset(slot);
   const rawRec = raw.slice(off, off + BOX_SLOT_SIZE);
-  const species = readU16LE(rawRec, 0x00);
-  const present = species >= 1 && species <= 1025 && rawRec[0x27] >= 1 && rawRec[0x27] <= 100;
+  const rec = decodeBoxRecord(rawRec);
+  const valid = present && rec.species >= 1 && rec.species <= 1025 && rec.level >= 1 && rec.level <= 100;
   return {
     box,
     slot,
     present,
-    rec: decodeBoxRecord(rawRec),
-    shiny: (rawRec[0x1c] & 0x80) !== 0,
+    rec,
+    shiny: present && (rawRec[0x1c] & 0x80) !== 0,
     nature: rawRec[0x1d] & 0x1f,
-    valid: present,
+    valid,
   };
 }
-

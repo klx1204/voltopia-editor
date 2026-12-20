@@ -18,11 +18,12 @@ import {
   decodeBoxRecord,
   encodeBoxRecord,
   readBoxSlot,
-  BOX_BASE,
   BOX_SLOT_SIZE,
-  BOX_BLOCK,
   BOX_SLOTS,
   BOX_COUNT,
+  boxRecordOffset,
+  readBoxOccupancy,
+  writeBoxOccupancy,
   type BoxSlot,
 } from './save';
 import { computeStats, expForLevel, validateMon, type MonIssue } from './legality';
@@ -317,7 +318,8 @@ export class EditorState {
   // ---------------- 盒子操作 ----------------
   editBox(box: number, slot: number, fn: (rec: RecordFields, rawRec: Uint8Array) => void) {
     if (!this.raw) return;
-    const off = BOX_BASE + box * BOX_BLOCK + slot * BOX_SLOT_SIZE;
+    void box;
+    const off = boxRecordOffset(slot);
     const rawRec = this.raw.slice(off, off + BOX_SLOT_SIZE);
     const rec = decodeBoxRecord(rawRec);
     fn(rec, rawRec);
@@ -399,18 +401,21 @@ export class EditorState {
       rec.friendship = Math.max(0, Math.min(255, Math.floor(v)));
     });
   }
-  /** 用当前选中的队伍宝可梦数据填充一个盒子槽位（“存入新宝可梦”）。 */
+  /** 在指定空槽位新建一只宝可梦，并把它加入盒子占位列表。 */
   createBoxMon(box: number, slot: number, template?: RecordFields) {
     if (!this.raw) return;
-    const off = BOX_BASE + box * BOX_BLOCK + slot * BOX_SLOT_SIZE;
-    const rawRec = new Uint8Array(BOX_SLOT_SIZE);
+    void box;
+    const off = boxRecordOffset(slot);
+    const rawRec = new Uint8Array(BOX_SLOT_SIZE); // 其余字节保持 0（与游戏内生成的记录一致）
+    rawRec.fill(0x50, 0x2f, BOX_SLOT_SIZE); // 名称瓦片缓存默认空白
+    rawRec.set([0x0e, 0x85, 0x10, 0x7c], 0x2f); // 名称行前导瓦片
     const rec: RecordFields = template
       ? structuredClone(template)
       : {
-          species: 25,
+          species: 133,
           heldItem: 0,
-          moves: [84, 45, 0, 0],
-          pp: [30, 40, 0, 0],
+          moves: [33, 45, 39, 0],
+          pp: [35, 30, 30, 0],
           tid: this.party[0]?.tid ?? 0x9aaa,
           exp: expForLevel(5),
           ivs: [31, 31, 31, 31, 31, 31],
@@ -420,21 +425,30 @@ export class EditorState {
           level: 5,
           stats: [0, 0, 0, 0, 0, 0],
         };
-    // 使用默认的空白名称瓦片缓存（0x50）
-    rawRec.fill(0x50, 0x2f, BOX_SLOT_SIZE);
+    rawRec[0x1c] = 0x00; // 不闪光
+    rawRec[0x1d] = 0x00; // 默认勤奋（第三世代编号 0）
+    rawRec[0x26] = 0x88; // 记录模板标记（与野生/盒中宝可梦一致）
+    rawRec[0x28] = 0x05; // 记录模板字段
+    rawRec[0x29] = 0x90;
+    rawRec[0x2a] = 0x04;
     encodeBoxRecord(rawRec, rec);
-    rawRec[0x1d] = (rawRec[0x1d] & 0xe0) | 0; // 默认勤奋
-    rawRec[0x1c] = rawRec[0x1c] & 0x7f;
     this.raw.set(rawRec, off);
+    const occ = readBoxOccupancy(this.raw);
+    if (!occ.includes(slot)) occ.push(slot);
+    writeBoxOccupancy(this.raw, occ);
     this.pushUndoBox();
-    this.toast('ok', `已在盒子 ${box + 1} 第 ${slot + 1} 位创建新宝可梦`);
+    this.toast('ok', `已在盒子 1 第 ${slot + 1} 位新建宝可梦`);
   }
+  /** 从盒子移除：清空记录并把它从占位列表里删除（主列表与备份列表同步）。 */
   clearBoxSlot(box: number, slot: number) {
     if (!this.raw) return;
-    const off = BOX_BASE + box * BOX_BLOCK + slot * BOX_SLOT_SIZE;
+    void box;
+    const off = boxRecordOffset(slot);
     this.raw.fill(0xff, off, off + BOX_SLOT_SIZE);
+    const occ = readBoxOccupancy(this.raw).filter((s) => s !== slot);
+    writeBoxOccupancy(this.raw, occ);
     this.pushUndoBox();
-    this.toast('ok', `已清空盒子 ${box + 1} 第 ${slot + 1} 位`);
+    this.toast('ok', `已从盒子 1 移除第 ${slot + 1} 位`);
   }
 
   // ---------------- 背包 / 金钱 ----------------
