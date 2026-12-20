@@ -23,6 +23,15 @@ await page.setInputFiles('input[type=file]', ZH);
 await page.waitForSelector('.mon-item');
 ok('载入存档并显示 6 只队伍', (await page.locator('.mon-item').count()) === 6);
 ok('初始金钱/ID/性格数值正确', (await page.locator('.info-card .kv b').first().innerText()).includes('39594'));
+// 中文昵称：读取 / 编辑
+ok('读取队伍中文昵称', (await page.locator('.mon-item').first().innerText()).includes('妙蛙种子'));
+const nickInput = page.locator('.mon-head input[placeholder*="中文昵称"]').first();
+ok('昵称输入框显示当前昵称', (await nickInput.inputValue()) === '妙蛙种子');
+await nickInput.fill('小智');
+await nickInput.press('Tab');
+await page.waitForTimeout(250);
+ok('修改中文昵称后队伍列表同步', (await page.locator('.mon-item').first().innerText()).includes('小智'));
+
 
 // 6V
 await page.getByRole('button', { name: '6V', exact: true }).click();
@@ -47,7 +56,7 @@ ok('切换到猴怪显示 Lv.24 性格怕寂寞', (await page.locator('.mon-head
 await page.locator('.move-slot').first().click();
 await page.waitForSelector('.sheet');
 const tabs = await page.locator('.extra-bar button').allInnerTexts();
-ok('招式选择器有来源分类', tabs.some((t) => t.includes('升级')) && tabs.some((t) => t.includes('TM/HM')) && tabs.some((t) => t.includes('教学')), tabs.join('/'));
+ok('招式选择器有 ROM 学习表分区', tabs.some((t) => t.includes('ROM 学习表')) && tabs.some((t) => t.includes('升级')) && tabs.some((t) => t.includes('全部')), tabs.join('/'));
 await page.locator('.extra-bar button', { hasText: '升级' }).click();
 await page.waitForTimeout(150);
 const listText = await page.locator('.sheet .list').innerText();
@@ -93,6 +102,13 @@ await page.locator('.slot-card').nth(1).click();
 await page.waitForTimeout(150);
 ok('第二位小拳石带闪光标记', (await page.locator('.box-editor .be-title').innerText()).includes('闪光'));
 ok('第四位是闪光暴鲤龙 Lv.20', (await page.locator('.slot-card.filled').nth(3).innerText()).includes('暴鲤龙') && (await page.locator('.slot-card.filled').nth(3).innerText()).includes('Lv.20'));
+const boxNick = page.locator('.box-editor input[placeholder*="中文昵称"]').first();
+ok('盒子昵称显示为小拳石', (await boxNick.inputValue()) === '小拳石');
+await boxNick.fill('小拳石王');
+await boxNick.press('Tab');
+await page.waitForTimeout(400);
+ok('盒子昵称修改生效', (await boxNick.inputValue()) === '小拳石王');
+
 await page.screenshot({ path: `${OUT}/05-boxes.png` });
 // 盒子 6V
 await page.locator('.box-editor').getByRole('button', { name: '6V', exact: true }).click();

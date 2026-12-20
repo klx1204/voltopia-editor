@@ -8,6 +8,8 @@
  *
  * 修改后写回时同步主/备槽并重算 16 位校验和（数据字节累加和）。
  */
+import { glyphToChar, encodeNickname } from './data';
+
 export const SAVE_SIZE = 0x20000;
 export const PAYLOAD_LEN = 0x1204;
 export const SLOT_MAIN = 0x2009;
@@ -36,6 +38,10 @@ export const BAG_STACK_MAX = 255;
 
 export interface RecordFields {
   species: number;
+  /** 形态编号（队伍记录 +0x03，盒子记录 +0x02；0 为默认形态） */
+  form: number;
+  /** 中文昵称（ROM 字库代码解码后的文本） */
+  nickname: string;
   heldItem: number;
   moves: [number, number, number, number];
   pp: [number, number, number, number];
@@ -163,6 +169,41 @@ export function buildSave(originalRaw: Uint8Array, payload: Uint8Array): Uint8Ar
 }
 
 // ---------------------------------------------------------------------------
+// 中文昵称（ROM 字库代码，2 字节大端；0x50 填充）
+//  - 队伍昵称表：payload 偏移 0x7c3 起，6 条 × 13 字节（6 个字形槽 + 1 字节填充）
+//  - 盒子记录内昵称：每条 69 字节记录的 0x39..0x44（6 个字形槽）
+// ---------------------------------------------------------------------------
+export const PARTY_NAMES_OFF = 0x07c3;
+export const PARTY_NAME_SIZE = 13;
+export const BOX_NAME_OFF = 0x39;
+export const BOX_NAME_SIZE = 12;
+
+export function decodeGlyphField(buf: Uint8Array, off: number, bytes: number): string {
+  let out = '';
+  for (let i = 0; i + 1 < bytes; i += 2) {
+    const hi = buf[off + i];
+    if (hi === 0x50) break;
+    const code = (hi << 8) | buf[off + i + 1];
+    if (!code) break;
+    const ch = glyphToChar(code);
+    if (ch) out += ch;
+  }
+  return out;
+}
+
+export function encodeGlyphField(buf: Uint8Array, off: number, bytes: number, text: string) {
+  buf.fill(0x50, off, off + bytes);
+  const res = encodeNickname(text);
+  res.codes.forEach((code, i) => {
+    if (i * 2 + 1 < bytes) {
+      buf[off + i * 2] = (code >> 8) & 0xff;
+      buf[off + i * 2 + 1] = code & 0xff;
+    }
+  });
+  return res;
+}
+
+// ---------------------------------------------------------------------------
 // 训练家
 // ---------------------------------------------------------------------------
 export function getMoney(p: Uint8Array): number {
@@ -186,6 +227,8 @@ export function readRecord(p: Uint8Array, slot: number): RecordFields {
   const ivs = [0, 1, 2, 3, 4, 5].map((i) => (ivWord >>> (5 * i)) & 31) as RecordFields['ivs'];
   return {
     species: readU16(p, o + 0x01),
+    form: p[o + 0x03],
+    nickname: decodeGlyphField(p, PARTY_NAMES_OFF + slot * PARTY_NAME_SIZE, PARTY_NAME_SIZE),
     heldItem: readU16(p, o + 0x04),
     moves: [readU16(p, o + 0x06), readU16(p, o + 0x08), readU16(p, o + 0x0a), readU16(p, o + 0x0c)],
     pp: [p[o + 0x20], p[o + 0x21], p[o + 0x22], p[o + 0x23]],
@@ -210,6 +253,7 @@ export function readRecord(p: Uint8Array, slot: number): RecordFields {
 export function writeRecord(p: Uint8Array, slot: number, r: RecordFields): void {
   const o = recordOffset(slot);
   writeU16(p, o + 0x01, r.species);
+  p[o + 0x03] = (r.form ?? 0) & 0xff;
   writeU16(p, o + 0x04, r.heldItem);
   for (let i = 0; i < 4; i++) {
     writeU16(p, o + 0x06 + i * 2, r.moves[i]);
@@ -229,6 +273,7 @@ export function writeRecord(p: Uint8Array, slot: number, r: RecordFields): void 
   p[o + 0x28] = r.level & 0xff;
   const statOffs = [0x33, 0x35, 0x37, 0x39, 0x3b, 0x3d];
   for (let i = 0; i < 6; i++) writeU16(p, o + statOffs[i], r.stats[i] & 0xffff);
+  if (r.nickname !== undefined) encodeGlyphField(p, PARTY_NAMES_OFF + slot * PARTY_NAME_SIZE, PARTY_NAME_SIZE, r.nickname);
 }
 
 /**
@@ -347,6 +392,7 @@ export function writeU16LE(b: Uint8Array, o: number, v: number) {
 
 export function decodeBoxRecord(rawRec: Uint8Array): RecordFields {
   const species = readU16LE(rawRec, 0x00);
+  const form = rawRec[0x02];
   const heldItem = readU16LE(rawRec, 0x03);
   const moves = [0, 1, 2, 3].map((i) => readU16LE(rawRec, 0x05 + i * 2));
   const tid = (rawRec[0x0d] << 8) | rawRec[0x0e];
@@ -360,6 +406,8 @@ export function decodeBoxRecord(rawRec: Uint8Array): RecordFields {
   const level = rawRec[0x27];
   return {
     species,
+    form,
+    nickname: decodeGlyphField(rawRec, BOX_NAME_OFF, BOX_NAME_SIZE),
     heldItem,
     moves: moves as RecordFields['moves'],
     pp: pp as RecordFields['pp'],
@@ -376,6 +424,7 @@ export function decodeBoxRecord(rawRec: Uint8Array): RecordFields {
 
 export function encodeBoxRecord(rawRec: Uint8Array, rec: RecordFields): void {
   writeU16LE(rawRec, 0x00, rec.species);
+  rawRec[0x02] = (rec.form ?? 0) & 0xff;
   writeU16LE(rawRec, 0x03, rec.heldItem);
   for (let i = 0; i < 4; i++) {
     writeU16LE(rawRec, 0x05 + i * 2, rec.moves[i]);
@@ -398,6 +447,7 @@ export function encodeBoxRecord(rawRec: Uint8Array, rec: RecordFields): void {
   writeU16LE(rawRec, 0x23, rec.friendship);
   rawRec[0x25] = rec.metLevel & 0xff;
   rawRec[0x27] = rec.level & 0xff;
+  if (rec.nickname !== undefined) encodeGlyphField(rawRec, BOX_NAME_OFF, BOX_NAME_SIZE, rec.nickname);
 }
 
 /** 槽位是否在占位列表中；未占用的槽位即使残留旧记录也会返回 present=false。 */

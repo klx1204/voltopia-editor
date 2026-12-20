@@ -1,4 +1,4 @@
-import { getSpecies, getMove, getNature, getItem, getMoveSources, getLegalMoves, learnsets, moveName, speciesName, type MoveSource } from './data';
+import { getSpecies, getMove, getNature, getItem, getMoveSources, getLegalMoves, getLearnset, moveName, speciesName, type MoveSource } from './data';
 import type { RecordFields } from './save';
 
 export const STAT_KEYS = ['hp', 'atk', 'def', 'spe', 'spa', 'spd'] as const;
@@ -75,7 +75,7 @@ export interface MoveCheck {
   sources: MoveSource[];
 }
 
-export function checkMoveFor(species: number, level: number, moveId: number): MoveCheck {
+export function checkMoveFor(species: number, level: number, moveId: number, form = 0): MoveCheck {
   const reasonsZh: string[] = [];
   const reasonsEn: string[] = [];
   const move = getMove(moveId);
@@ -84,16 +84,16 @@ export function checkMoveFor(species: number, level: number, moveId: number): Mo
     reasonsEn.push(`Move #${moveId} does not exist`);
     return { ok: false, reasonsZh, reasonsEn, sources: [] };
   }
-  const ls = learnsets[String(species)];
-  const sources = getMoveSources(species, moveId);
+  const ls = getLearnset(species, form);
+  const sources = getMoveSources(species, moveId, form);
   if (!ls) {
     reasonsZh.push('缺少该宝可梦的招式表数据，无法验证');
     reasonsEn.push('No learnset data for this species');
     return { ok: false, reasonsZh, reasonsEn, sources };
   }
   if (!sources.length) {
-    reasonsZh.push(`${move.zh} 不能通过升级/蛋/TM/教学学会`);
-    reasonsEn.push(`${move.en} is not learnable by level-up, egg, TM/HM or tutor`);
+    reasonsZh.push(`${move.zh} 不在该宝可梦的 ROM 学习表中`);
+    reasonsEn.push(`${move.en} is not in this Pokémon's ROM learnset`);
     return { ok: false, reasonsZh, reasonsEn, sources };
   }
   // 只有升级途径且未到学习等级时给出提示（蛋/TM/教学无等级下限）
@@ -132,7 +132,7 @@ export function validateMon(rec: RecordFields, slot: number): MonIssue[] {
     const dup = seen.has(id);
     if (dup) add('warn', 'move', `招式 ${moveName(id, 'zh')} 重复`, `Duplicate move ${moveName(id, 'en')}`);
     seen.add(id);
-    const chk = checkMoveFor(rec.species, rec.level, id);
+    const chk = checkMoveFor(rec.species, rec.level, id, rec.form);
     const m = getMove(id);
     if (!m) {
       add('error', 'move', `招式 ${i + 1}：招式 #${id} 不存在`, `Move ${i + 1}: move #${id} does not exist`);

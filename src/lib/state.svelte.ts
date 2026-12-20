@@ -269,6 +269,11 @@ export class EditorState {
     setShiny(this.payload, slot, on);
     this.persistSoon();
   }
+  setNickname(slot: number, name: string) {
+    this.editParty(slot, (r) => {
+      r.nickname = name;
+    });
+  }
   setIvs(slot: number, ivs: number[]) {
     this.editParty(slot, (r) => {
       r.ivs = ivs.slice(0, 6) as RecordFields['ivs'];
@@ -311,6 +316,8 @@ export class EditorState {
   setSpecies(slot: number, species: number) {
     this.editParty(slot, (r) => {
       r.species = species;
+      r.form = 0;
+      r.nickname = getSpecies(species)?.zh ?? '';
     });
     this.recalcParty(slot);
   }
@@ -340,6 +347,11 @@ export class EditorState {
     }, 450);
     this.dirty = true;
     this.version++;
+  }
+  setBoxNickname(box: number, slot: number, name: string) {
+    this.editBox(box, slot, (rec) => {
+      rec.nickname = name;
+    });
   }
   setBoxShiny(box: number, slot: number, on: boolean) {
     this.editBox(box, slot, (rec, rawRec) => {
@@ -413,6 +425,8 @@ export class EditorState {
       ? structuredClone(template)
       : {
           species: 133,
+          form: 0,
+          nickname: getSpecies(133)?.zh ?? '伊布',
           heldItem: 0,
           moves: [33, 45, 39, 0],
           pp: [35, 30, 30, 0],

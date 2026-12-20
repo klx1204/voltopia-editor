@@ -16,7 +16,13 @@ import {
   readBoxSlot,
   readBoxOccupancy,
   writeBoxOccupancy,
+  decodeBoxRecord,
+  encodeBoxRecord,
+  BOX_SLOT_SIZE,
+  PARTY_NAMES_OFF,
 } from '../src/lib/save';
+import { checkMoveFor } from '../src/lib/legality';
+import { encodeNickname, getLearnset, getLegalMoves } from '../src/lib/data';
 
 const TMP_DIR = process.env.TMPDIR || '/tmp';
 
@@ -130,4 +136,56 @@ test('写回双槽位与校验和（不改动盒子区域）', () => {
   assert.deepEqual(readBoxOccupancy(s2.raw), [0, 1, 2, 3]);
   assert.equal(readBoxSlot(s2.raw, 0, 3).rec.species, 130);
   fs.writeFileSync(TMP_DIR + '/voltopia-test-export.sav', out);
+});
+
+test('真实 ROM 学习表（含形态）与合法性检查', () => {
+  const pika = getLearnset(25);
+  assert.ok(pika && pika.levelUp.length > 0);
+  // 默认形态 Lv.24 可学高速移动（可学等级 24）
+  assert.equal(checkMoveFor(25, 24, 97).ok, true);
+  // 形态 1（存档里的皮卡丘 +0x03=1）：Lv.27 可学高速移动，Lv.26 不可
+  assert.equal(checkMoveFor(25, 27, 97, 1).ok, true);
+  assert.equal(checkMoveFor(25, 26, 97, 1).ok, false);
+  const alt = getLegalMoves(25, 26, 1);
+  assert.equal(alt.levelUp.some((e) => e.move === 97 && e.level === 27), true);
+  // 暴鲤龙 ROM 学习表含龙之怒(82)/咬住(44)/冰冻牙(423)
+  for (const m of [82, 423, 44]) assert.equal(checkMoveFor(130, 20, m).ok, true, `move ${m}`);
+  assert.equal(checkMoveFor(130, 20, 100).ok, false);
+  // 台风/新招式编号 709、706 不在皮卡丘 ROM 表中
+  assert.equal(checkMoveFor(25, 26, 709, 1).ok, false);
+});
+
+test('中文昵称读取与写回（队伍 / 盒子）', () => {
+  const s = parseSave(fs.readFileSync(ZH));
+  const party = Array.from({ length: 6 }, (_, i) => readRecord(s.payload, i).nickname);
+  assert.deepEqual(party, ['妙蛙种子', '猪王', '巴大蝶', '尼多王', '比比鸟', '皮卡丘']);
+  const boxes = Array.from({ length: 4 }, (_, i) => readBoxSlot(s.raw, 0, i).rec.nickname);
+  assert.deepEqual(boxes, ['皮皮', '小拳石', '穿山鼠', '暴鲤龙']);
+  // 编码：小智 -> 2 个字库码；超长/未收录字符要报告
+  const enc = encodeNickname('小智');
+  assert.equal(enc.codes.length, 2);
+  assert.deepEqual(enc.unsupported, []);
+  assert.equal(encodeNickname('小智小霞小刚小茂小蓝').tooLong, true);
+  assert.deepEqual(encodeNickname('A').unsupported, ['A']);
+  // 写回队伍昵称
+  const p = s.payload.slice();
+  const r = readRecord(p, 0);
+  r.nickname = '小智';
+  writeRecord(p, 0, r);
+  assert.equal(readRecord(p, 0).nickname, '小智');
+  assert.equal(p[PARTY_NAMES_OFF], 0x0d); // 小 = 0x0db2? 校验首字节不为 0x50
+  // 写回盒子昵称
+  const rawRec = s.raw.slice(0x4000, 0x4000 + BOX_SLOT_SIZE);
+  const rec = decodeBoxRecord(rawRec);
+  assert.equal(rec.nickname, '皮皮');
+  rec.nickname = '小拳石王';
+  encodeBoxRecord(rawRec, rec);
+  assert.equal(decodeBoxRecord(rawRec).nickname, '小拳石王');
+  // 用带昵称的完整数据写回并重新解析
+  const raw2 = s.raw.slice();
+  raw2.set(rawRec, 0x4000);
+  const out = buildSave(raw2, p);
+  const s2 = parseSave(out);
+  assert.equal(readRecord(s2.payload, 0).nickname, '小智');
+  assert.equal(readBoxSlot(s2.raw, 0, 0).rec.nickname, '小拳石王');
 });

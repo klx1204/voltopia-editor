@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "data": "node scripts/build-data.mjs && node scripts/build-learnsets.mjs && python3 scripts/build-items.py",
+    "data": "node scripts/build-data.mjs && python3 scripts/extract-rom-learnsets.py && python3 scripts/build-items.py",
     "test": "tsx --test tests/save.test.ts",
     "test:e2e": "node tests/e2e.mjs"
   },

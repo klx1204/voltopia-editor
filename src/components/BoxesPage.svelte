@@ -1,6 +1,6 @@
 <script lang="ts">
   import { gameState, BOX_COUNT, BOX_SLOTS, type EditorState } from '../lib/state.svelte';
-  import { getSpecies, getMove, getItem, speciesList, moveList, gameItems, natures, getLegalMoves, getNature, TYPE_COLORS, TYPE_EN } from '../lib/data';
+  import { getSpecies, getMove, getItem, speciesList, moveList, gameItems, natures, getLegalMoves, getNature, encodeNickname, NICKNAME_MAX_GLYPHS, TYPE_COLORS, TYPE_EN } from '../lib/data';
   import { checkMoveFor, STAT_KEYS, STAT_LABELS, type StatKey, expForLevel, validateMon } from '../lib/legality';
   import Picker from './Picker.svelte';
 
@@ -31,7 +31,7 @@
 
   let picker = $state<'' | 'species' | 'item' | 'move'>('');
   let moveIndex = $state(0);
-  let moveTab = $state<'legal' | 'level' | 'egg' | 'tm' | 'tutor' | 'all'>('legal');
+  let moveTab = $state<'legal' | 'level' | 'all'>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   const typeColor = (t: string) => TYPE_COLORS[t] || '#888';
@@ -47,7 +47,7 @@
 
   const moveItems = $derived.by(() => {
     if (!rec) return [];
-    const lv = getLegalMoves(rec.species, rec.level);
+    const lv = getLegalMoves(rec.species, rec.level, rec.form);
     const sources = new Map<number, string[]>();
     const add = (id: number, label: string) => {
       if (!id) return;
@@ -68,9 +68,6 @@
     const out = [];
     for (const id of chosen) {
       const t = tags(id);
-      if (moveTab === 'egg' && !t.includes('egg')) continue;
-      if (moveTab === 'tm' && !t.includes('tm')) continue;
-      if (moveTab === 'tutor' && !t.includes('tutor')) continue;
       if (moveTab === 'level' && !t.some((x) => x.startsWith('level:'))) continue;
       const m = getMove(id);
       if (!m) continue;
@@ -114,22 +111,45 @@
   function create() {
     gs.createBoxMon(box, slot);
   }
+  function applyNickname(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    if (!rec) return;
+    const val = input.value.trim();
+    if (!val) {
+      gs.toast('warn', '昵称不能为空');
+      input.value = rec.nickname;
+      return;
+    }
+    const enc = encodeNickname(val);
+    if (enc.unsupported.length) {
+      gs.toast('warn', `这些字不在游戏字库中：${enc.unsupported.join('')}`);
+      input.value = rec.nickname;
+      return;
+    }
+    if (enc.tooLong) {
+      gs.toast('warn', `中文昵称最多 ${NICKNAME_MAX_GLYPHS} 个字`);
+      input.value = rec.nickname;
+      return;
+    }
+    gs.setBoxNickname(box, slot, val);
+    gs.toast('ok', `昵称已改为「${val}」`);
+  }
   function onPick(id: number) {
     if (!rec) return;
     if (picker === 'species') {
-      gs.editBox(box, slot, (r) => (r.species = id));
+      gs.editBox(box, slot, (r) => { r.species = id; r.form = 0; r.nickname = getSpecies(id)?.zh ?? ''; });
       gs.toast('ok', `已改为 ${getSpecies(id)?.zh ?? id}`);
     } else if (picker === 'item') {
       gs.setBoxHeld(box, slot, id);
     } else if (picker === 'move') {
       gs.setBoxMove(box, slot, moveIndex, id);
-      const chk = id ? checkMoveFor(rec.species, rec.level, id) : null;
+      const chk = id ? checkMoveFor(rec.species, rec.level, id, rec.form) : null;
       if (chk && !chk.ok) gs.toast('warn', chk.reasonsZh[0]);
     }
     picker = '';
   }
   const boxIssues = $derived(present && rec ? validateMon(rec, slot) : []);
-  const boxMoveChecks = $derived(rec ? [0, 1, 2, 3].map((i) => (rec.moves[i] ? checkMoveFor(rec.species, rec.level, rec.moves[i]) : null)) : []);
+  const boxMoveChecks = $derived(rec ? [0, 1, 2, 3].map((i) => (rec.moves[i] ? checkMoveFor(rec.species, rec.level, rec.moves[i], rec.form) : null)) : []);
 </script>
 
 <div class="box-layout">
@@ -153,7 +173,7 @@
             {#if ssp}
               <span class="bslot-avatar" style="--c:{typeColor(ssp.types[0])}">{ssp.zh.slice(0, 1)}</span>
               <span class="bslot-main">
-                <span class="bslot-name">{lang === 'en' ? ssp.en : ssp.zh}{#if s.shiny}<span class="star">★</span>{/if}</span>
+                <span class="bslot-name">{lang === 'en' ? ssp.en : (s.rec.nickname || ssp.zh)}{#if s.shiny}<span class="star">★</span>{/if}</span>
                 <span class="bslot-sub">Lv.<span class="mono">{s.rec.level}</span> · {lang === 'en' ? getNature(s.nature)?.en : getNature(s.nature)?.zh}</span>
               </span>
             {:else}
@@ -179,7 +199,7 @@
             <span class="slot-top mono">#{s.slot + 1}</span>
             {#if ssp}
               <span class="slot-avatar" style="--c:{typeColor(ssp.types[0])}">{ssp.zh.slice(0, 1)}</span>
-              <span class="slot-name">{lang === 'en' ? ssp.en : ssp.zh}</span>
+              <span class="slot-name">{lang === 'en' ? ssp.en : (s.rec.nickname || ssp.zh)}</span>
               <span class="slot-en">{lang === 'both' ? ssp.en : `#${String(ssp.id).padStart(4, '0')}`}</span>
               <span class="slot-meta">
                 <span class="mono">Lv.{s.rec.level}</span>
@@ -226,6 +246,10 @@
         {#if sp}
           <div class="be-section" class:mobile-hide={compactTab !== 'basic'}>
             <div class="be-grid">
+              <label class="cell">
+                <span class="field-label">{zh('中文昵称', 'Nickname')} <span class="muted small">≤{NICKNAME_MAX_GLYPHS} 字</span></span>
+                <input class="input" type="text" value={rec.nickname} maxlength={NICKNAME_MAX_GLYPHS} placeholder={zh('输入中文昵称…', 'Chinese nickname…')} onchange={applyNickname} />
+              </label>
               <label class="cell">
                 <span class="field-label">{zh('等级', 'Level')}</span>
                 <div class="stepper">
@@ -377,8 +401,8 @@
 />
 
 {#snippet moveTabs()}
-  {#each [['legal', '合法'], ['level', '升级'], ['egg', '蛋'], ['tm', 'TM/HM'], ['tutor', '教学'], ['all', '全部']] as [k, label] (k)}
-    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（全部来源）', 'Legal (all)') : k === 'level' ? zh('升级招式', 'Level-up') : k === 'egg' ? zh('蛋招式', 'Egg') : k === 'tm' ? 'TM/HM' : k === 'tutor' ? zh('教学招式', 'Tutor') : zh('全部招式（含非法）', 'All moves (incl. illegal)')}</button>
+  {#each [['legal', '合法'], ['level', '升级'], ['all', '全部']] as [k, label] (k)}
+    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('ROM 学习表', 'ROM learnset') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
   {/each}
 {/snippet}
 

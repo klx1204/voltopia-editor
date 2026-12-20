@@ -5,6 +5,7 @@ import wikiItemsRaw from '../data/zh/items-wiki.json';
 import naturesRaw from '../data/zh/natures.json';
 import gameItemsRaw from '../data/game/items.json';
 import learnsetsRaw from '../data/game/learnsets.json';
+import charmapRaw from '../data/game/charmap.json';
 
 export interface Species {
   id: number;
@@ -63,9 +64,9 @@ export interface LearnsetEntry {
 }
 export interface Learnset {
   levelUp: LearnsetEntry[];
-  egg: number[];
-  tm: number[];
-  tutor: number[];
+  egg?: number[];
+  tm?: number[];
+  tutor?: number[];
 }
 
 export const speciesList = speciesRaw as Species[];
@@ -123,7 +124,12 @@ export function natureName(id: number, lang: 'zh' | 'en' = 'zh'): string {
 
 export const learnsets = learnsetsRaw as unknown as Record<string, Learnset>;
 
-export function getLearnset(speciesId: number): Learnset | undefined {
+/** 取游戏 ROM 中该物种（可带形态编号）的真实学习表。 */
+export function getLearnset(speciesId: number, form = 0): Learnset | undefined {
+  if (form > 0) {
+    const alt = learnsets[`${speciesId}:${form}`];
+    if (alt) return alt;
+  }
   return learnsets[String(speciesId)];
 }
 
@@ -133,21 +139,21 @@ export interface MoveSource {
 }
 
 /** 返回某宝可梦可学会某招式的所有途径（可能多种）。 */
-export function getMoveSources(speciesId: number, moveId: number): MoveSource[] {
+export function getMoveSources(speciesId: number, moveId: number, form = 0): MoveSource[] {
   if (!moveId) return [];
-  const ls = learnsets[String(speciesId)];
+  const ls = getLearnset(speciesId, form);
   if (!ls) return [];
   const out: MoveSource[] = [];
   for (const e of ls.levelUp) if (e.move === moveId && e.level != null) out.push({ kind: 'level', level: e.level });
-  if (ls.egg.includes(moveId)) out.push({ kind: 'egg' });
-  if (ls.tm.includes(moveId)) out.push({ kind: 'tm' });
-  if (ls.tutor.includes(moveId)) out.push({ kind: 'tutor' });
+  if (ls.egg?.includes(moveId)) out.push({ kind: 'egg' });
+  if (ls.tm?.includes(moveId)) out.push({ kind: 'tm' });
+  if (ls.tutor?.includes(moveId)) out.push({ kind: 'tutor' });
   return out;
 }
 
-/** 某宝可梦在指定等级可用的全部招式（升级 + 蛋 + TM/HM + 教学），按来源分组。 */
-export function getLegalMoves(speciesId: number, level: number) {
-  const ls = learnsets[String(speciesId)];
+/** 某宝可梦在指定形态下的真实 ROM 招式表（按来源分组；目前 ROM 只存升级/1 级特殊招式）。 */
+export function getLegalMoves(speciesId: number, level: number, form = 0) {
+  const ls = getLearnset(speciesId, form);
   const levelUp: LearnsetEntry[] = [];
   const egg: number[] = [];
   const tm: number[] = [];
@@ -160,9 +166,9 @@ export function getLegalMoves(speciesId: number, level: number) {
         levelUp.push(e);
       }
     }
-    for (const m of ls.egg) if (m && !egg.includes(m)) egg.push(m);
-    for (const m of ls.tm) if (m && !tm.includes(m)) tm.push(m);
-    for (const m of ls.tutor) if (m && !tutor.includes(m)) tutor.push(m);
+    for (const m of ls.egg || []) if (m && !egg.includes(m)) egg.push(m);
+    for (const m of ls.tm || []) if (m && !tm.includes(m)) tm.push(m);
+    for (const m of ls.tutor || []) if (m && !tutor.includes(m)) tutor.push(m);
   }
   return { levelUp, egg, tm, tutor };
 }
@@ -192,3 +198,36 @@ export const TYPE_EN: Record<string, string> = {
   地面: 'Ground', 飞行: 'Flying', 超能力: 'Psychic', 虫: 'Bug', 岩石: 'Rock', 幽灵: 'Ghost', 龙: 'Dragon',
   恶: 'Dark', 钢: 'Steel', 妖精: 'Fairy',
 };
+
+// ---------------------------------------------------------------------------
+// 中文昵称字库（按 ROM 字库代码还原；约 3700 个常用汉字，覆盖全部官方译名）
+// ---------------------------------------------------------------------------
+const glyphCharMap = new Map<number, string>();
+const charGlyphMap = new Map<string, number>();
+for (const [ch, code] of Object.entries(charmapRaw as Record<string, number>)) {
+  if (ch.length === 1) {
+    charGlyphMap.set(ch, code);
+    if (!glyphCharMap.has(code)) glyphCharMap.set(code, ch);
+  }
+}
+export const NICKNAME_MAX_GLYPHS = 6;
+export const GLYPH_COUNT = charGlyphMap.size;
+
+/** 将 ROM 字库代码转成汉字；未知代码返回替代符号。 */
+export function glyphToChar(code: number): string {
+  if (!code || code === 0x50 || code === 0x5050) return '';
+  return glyphCharMap.get(code) ?? '�';
+}
+
+/** 把中文昵称编码成 ROM 字库代码。超长/不在字库中的字符会在结果里报告。 */
+export function encodeNickname(text: string): { codes: number[]; unsupported: string[]; tooLong: boolean } {
+  const chars = Array.from(text.trim());
+  const codes: number[] = [];
+  const unsupported: string[] = [];
+  for (const ch of chars) {
+    const code = charGlyphMap.get(ch);
+    if (code === undefined) unsupported.push(ch);
+    else if (codes.length < NICKNAME_MAX_GLYPHS) codes.push(code);
+  }
+  return { codes, unsupported, tooLong: chars.length > NICKNAME_MAX_GLYPHS };
+}

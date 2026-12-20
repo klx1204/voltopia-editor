@@ -11,6 +11,8 @@
     getLegalMoves,
     getMoveSources,
     getNature,
+    encodeNickname,
+    NICKNAME_MAX_GLYPHS,
     TYPE_COLORS,
     TYPE_EN,
   } from '../lib/data';
@@ -34,13 +36,13 @@
   const evTotal = $derived(rec ? rec.evs.reduce((a, b) => a + b, 0) : 0);
   const issues = $derived(info?.issues ?? []);
   const moveChecks = $derived(
-    rec ? [0, 1, 2, 3].map((i) => (rec.moves[i] ? checkMoveFor(rec.species, rec.level, rec.moves[i]) : null)) : [],
+    rec ? [0, 1, 2, 3].map((i) => (rec.moves[i] ? checkMoveFor(rec.species, rec.level, rec.moves[i], rec.form) : null)) : [],
   );
 
   let speciesPicker = $state(false);
   let itemPicker = $state(false);
   let movePicker = $state<{ open: boolean; index: number }>({ open: false, index: 0 });
-  let moveTab = $state<'legal' | 'level' | 'egg' | 'tm' | 'tutor' | 'all'>('legal');
+  let moveTab = $state<'legal' | 'level' | 'all'>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   function num(e: Event): number {
@@ -72,7 +74,7 @@
 
   const moveItems = $derived.by(() => {
     if (!rec) return [];
-    const lv = getLegalMoves(rec.species, rec.level);
+    const lv = getLegalMoves(rec.species, rec.level, rec.form);
     const out: Array<{
       id: number;
       zh: string;
@@ -133,9 +135,6 @@
     void want;
     const matches = (id: number) => {
       const t = tags(id);
-      if (moveTab === 'egg') return t.includes('egg');
-      if (moveTab === 'tm') return t.includes('tm');
-      if (moveTab === 'tutor') return t.includes('tutor');
       if (moveTab === 'level') return t.some((x) => x.startsWith('level:'));
       return true;
     };
@@ -170,6 +169,29 @@
     return out;
   });
 
+  function applyNickname(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    if (!rec) return;
+    const val = input.value.trim();
+    if (!val) {
+      gs.toast('warn', '昵称不能为空');
+      input.value = rec.nickname;
+      return;
+    }
+    const enc = encodeNickname(val);
+    if (enc.unsupported.length) {
+      gs.toast('warn', `这些字不在游戏字库中：${enc.unsupported.join('')}`);
+      input.value = rec.nickname;
+      return;
+    }
+    if (enc.tooLong) {
+      gs.toast('warn', `中文昵称最多 ${NICKNAME_MAX_GLYPHS} 个字`);
+      input.value = rec.nickname;
+      return;
+    }
+    gs.setNickname(slot, val);
+    gs.toast('ok', `昵称已改为「${val}」`);
+  }
   function onSelectSpecies(id: number) {
     gs.setSpecies(slot, id);
     gs.toast('ok', `已把第 ${slot + 1} 位改为 ${getSpecies(id)?.zh ?? id}`);
@@ -179,7 +201,7 @@
   }
   function onSelectMove(id: number) {
     gs.setMove(slot, movePicker.index, id);
-    const chk = id ? checkMoveFor(rec!.species, rec!.level, id) : null;
+    const chk = id ? checkMoveFor(rec!.species, rec!.level, id, rec!.form) : null;
     if (chk && !chk.ok) gs.toast('warn', chk.reasonsZh[0]);
   }
   function applyStatResetExp() {
@@ -217,7 +239,8 @@
           <span class="mon-main">
             <span class="mon-name">
               {#if psp}
-                {lang === 'en' ? psp.en : psp.zh}
+                {lang === 'en' ? psp.en : (pinfo?.rec.nickname || psp.zh)}
+                {#if lang !== 'en' && pinfo?.rec.nickname && pinfo.rec.nickname !== psp.zh}<span class="en-inline">{psp.zh}</span>{/if}
                 {#if pinfo?.shiny}<span class="star" title="闪光">★</span>{/if}
               {:else}
                 <span class="muted">{zh('空槽位', 'Empty slot')}</span>
@@ -280,6 +303,10 @@
 
         <div class="head-grid" class:mobile-hide={compactTab !== 'basic'}>
           <div class="head-cells">
+            <label class="cell">
+              <span class="field-label">{zh('中文昵称', 'Nickname')} <span class="muted small">≤{NICKNAME_MAX_GLYPHS} 字</span></span>
+              <input class="input" type="text" value={rec.nickname} maxlength={NICKNAME_MAX_GLYPHS} placeholder={zh('输入中文昵称…', 'Chinese nickname…')} onchange={applyNickname} />
+            </label>
             <label class="cell">
               <span class="field-label">{zh('等级', 'Level')}</span>
               <div class="stepper">
@@ -416,7 +443,7 @@
       <div class="card moves-card" class:mobile-hide={compactTab !== 'moves'}>
         <div class="section-title">
           <span>{zh('招式（4 格）', 'Moves (4 slots)')}</span>
-          <span class="muted small">{zh('点击招式可浏览该宝可梦的升级 / 蛋 / TM/HM / 教学招式', 'Tap a slot to browse legal moves by source')}</span>
+          <span class="muted small">{zh('点击招式可浏览该宝可梦的 ROM 真实学习表', 'Tap a slot to browse the ROM learnset')}</span>
         </div>
         <div class="move-grid">
           {#each [0, 1, 2, 3] as mi (mi)}
@@ -495,8 +522,8 @@
 />
 
 {#snippet moveTabs()}
-  {#each [['legal', '合法'], ['level', '升级'], ['egg', '蛋'], ['tm', 'TM/HM'], ['tutor', '教学'], ['all', '全部']] as [k, label] (k)}
-    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（全部来源）', 'Legal (all)') : k === 'level' ? zh('升级招式', 'Level-up') : k === 'egg' ? zh('蛋招式', 'Egg') : k === 'tm' ? 'TM/HM' : k === 'tutor' ? zh('教学招式', 'Tutor') : zh('全部招式（含非法）', 'All moves (incl. illegal)')}</button>
+  {#each [['legal', '合法'], ['level', '升级'], ['all', '全部']] as [k, label] (k)}
+    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('ROM 学习表', 'ROM learnset') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
   {/each}
 {/snippet}
 
