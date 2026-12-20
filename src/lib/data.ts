@@ -9,7 +9,6 @@ import charmapRaw from '../data/game/charmap.json';
 import tmsRaw from '../data/game/tms.json';
 import tmCompatRaw from '../data/game/tmcompat.json';
 import formsRaw from '../data/game/forms.json';
-import eggMovesRaw from '../data/game/eggMoves.json';
 
 export interface Species {
   id: number;
@@ -209,10 +208,6 @@ export function getAbilitySlots(speciesId: number, form = 0): string[] {
   return ['—', '—', '—'];
 }
 
-const eggMovesMap = eggMovesRaw as unknown as Record<string, number[]>;
-export function getEggMoves(speciesId: number): number[] {
-  return eggMovesMap[String(speciesId)] || [];
-}
 
 /** 取游戏 ROM 中该物种（可带形态编号）的真实学习表。 */
 export function getLearnset(speciesId: number, form = 0): Learnset | undefined {
@@ -240,9 +235,7 @@ export function getMoveSources(speciesId: number, moveId: number, form = 0): Mov
   for (const t of tmsForMove(moveId)) {
     if (canLearnTm(speciesId, t.h)) out.push({ kind: 'tm', tmH: t.h, tmTag: t.tag });
   }
-  if (getEggMoves(speciesId).includes(moveId)) out.push({ kind: 'egg' });
   if (ls.tutor?.includes(moveId)) out.push({ kind: 'tutor' });
-  if (!out.some((x) => x.kind === 'egg') && ls.egg?.includes(moveId)) out.push({ kind: 'egg' });
   if (!out.some((x) => x.kind === 'tm') && ls.tm?.includes(moveId)) out.push({ kind: 'tm' });
   return out;
 }
@@ -262,8 +255,6 @@ export function getLegalMoves(speciesId: number, level: number, form = 0) {
         levelUp.push(e);
       }
     }
-    for (const m of getEggMoves(speciesId)) if (m && !egg.includes(m) && getMove(m)) egg.push(m);
-    for (const m of ls.egg || []) if (m && !egg.includes(m) && getMove(m)) egg.push(m);
     for (const m of compatibleTmMoves(speciesId)) if (m && !tm.includes(m) && getMove(m)) tm.push(m);
     for (const m of ls.tm || []) if (m && !tm.includes(m) && getMove(m)) tm.push(m);
     for (const m of ls.tutor || []) if (m && !tutor.includes(m) && getMove(m)) tutor.push(m);

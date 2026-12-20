@@ -39,7 +39,7 @@
   let newForm = $state(0);
   const newForms = $derived(getForms(newSpecies));
   let moveIndex = $state(0);
-  let moveTab = $state<'legal' | 'level' | 'egg' | 'tm' | 'all'>('legal');
+  let moveTab = $state<'legal' | 'level' | 'tm' | 'all'>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   const typeColor = (t: string) => TYPE_COLORS[t] || '#888';
@@ -77,21 +77,17 @@
     for (const id of chosen) {
       const t = tags(id);
       if (moveTab === 'level' && !t.some((x) => x.startsWith('level:'))) continue;
-      if (moveTab === 'egg' && !t.includes('egg')) continue;
       if (moveTab === 'tm' && !t.includes('tm')) continue;
       const m = getMove(id);
       if (!m) continue;
       let badge = '非法', kind = 'illegal', right: string | undefined;
       if (t.length) {
-        const prefer = moveTab === 'egg' ? 'egg' : moveTab === 'tm' ? 'tm' : undefined;
+        const prefer = moveTab === 'tm' ? 'tm' : undefined;
         const first = prefer && t.includes(prefer) ? prefer : t[0];
         if (first.startsWith('level:')) {
           const l = Number(first.split(':')[1]);
           badge = l ? `Lv.${l}` : '升级';
           kind = 'level';
-        } else if (first === 'egg') {
-          badge = '蛋';
-          kind = 'egg';
         } else if (first === 'tm') {
           const src = getMoveSources(rec.species, id, rec.form).find((x) => x.kind === 'tm');
           const tm = src?.tmH != null ? getTm(src.tmH) : undefined;
@@ -104,7 +100,6 @@
         const rights: string[] = [];
         const ls = t.filter((x) => x.startsWith('level:')).map((x) => Number(x.split(':')[1])).filter((n) => n > 0);
         if (ls.length) rights.push(`Lv.${Math.min(...ls)}`);
-        if (t.includes('egg')) rights.push('蛋');
         if (t.includes('tm')) rights.push('技能机');
         if (t.includes('tutor')) rights.push('教学');
         right = rights.length ? rights.join(' · ') : undefined;
@@ -379,7 +374,7 @@
                         {#if chk?.ok}
                           {#each chk.sources.slice(0, 2) as s}
                             <span class="pill" class:pill-cyan={s.kind === 'level'} class:pill-volt={s.kind === 'egg'} class:pill-pink={s.kind === 'tm'} class:pill-green={s.kind === 'tutor'}>
-                              {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'egg' ? '蛋招式' : s.kind === 'tm' ? `技能机${s.tmH != null ? ' ' + tmLabel(getTm(s.tmH)!) : ''}` : '教学'}
+                              {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'tm' ? `技能机${s.tmH != null ? ' ' + tmLabel(getTm(s.tmH)!) : ''}` : '教学'}
                             </span>
                           {/each}
                         {:else if mid > 0}
@@ -456,8 +451,8 @@
 />
 
 {#snippet moveTabs()}
-  {#each [['legal', '合法'], ['level', '升级'], ['egg', '蛋招式'], ['tm', '技能机'], ['all', '全部']] as [k, label] (k)}
-    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（升级/蛋/技能机）', 'Legal (level/egg/TM)') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : k === 'egg' ? zh('蛋招式（参考）', 'Egg moves (ref.)') : k === 'tm' ? zh('技能机（ROM 兼容）', 'TMs (ROM compat)') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
+  {#each [['legal', '合法'], ['level', '升级'], ['tm', '技能机'], ['all', '全部']] as [k, label] (k)}
+    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（升级 / 技能机）', 'Legal (level / TM)') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : k === 'tm' ? zh('技能机（ROM 兼容）', 'TMs (ROM compat)') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
   {/each}
 {/snippet}
 

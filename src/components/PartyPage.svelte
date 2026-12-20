@@ -51,7 +51,7 @@
   let speciesPicker = $state(false);
   let itemPicker = $state(false);
   let movePicker = $state<{ open: boolean; index: number }>({ open: false, index: 0 });
-  let moveTab = $state<'legal' | 'level' | 'egg' | 'tm' | 'all'>('legal');
+  let moveTab = $state<'legal' | 'level' | 'tm' | 'all'>('legal');
   let compactTab = $state<'basic' | 'stats' | 'moves'>('basic');
 
   function num(e: Event): number {
@@ -129,7 +129,6 @@
         const l = Number(pick.split(':')[1]);
         return { badge: l ? `Lv.${l}` : '升级', kind: 'level' };
       }
-      if (pick === 'egg') return { badge: '蛋', kind: 'egg' };
       if (pick === 'tm') {
         const src = getMoveSources(rec.species, id, rec.form).find((x) => x.kind === 'tm');
         const tm = src?.tmH != null ? getTm(src.tmH) : undefined;
@@ -149,7 +148,6 @@
     const matches = (id: number) => {
       const t = tags(id);
       if (moveTab === 'level') return t.some((x) => x.startsWith('level:'));
-      if (moveTab === 'egg') return t.includes('egg');
       if (moveTab === 'tm') return t.includes('tm');
       return true;
     };
@@ -168,7 +166,7 @@
       if (!id) continue;
       if (moveTab !== 'all' && !matches(id)) continue;
       const t = tags(id);
-      const pref = moveTab === 'egg' ? 'egg' : moveTab === 'tm' ? 'tm' : undefined;
+      const pref = moveTab === 'tm' ? 'tm' : undefined;
       const b = t.length ? primaryBadge(id, pref) : { badge: '非法', kind: 'illegal' };
       const lvls = t
         .filter((x) => x.startsWith('level:'))
@@ -179,7 +177,6 @@
       if (moveTab !== 'all' && !okNow) continue;
       const rights: string[] = [];
       if (lvls.length) rights.push(`Lv.${Math.min(...lvls)}`);
-      if (t.includes('egg')) rights.push('蛋');
       if (t.includes('tm')) rights.push('技能机');
       if (t.includes('tutor')) rights.push('教学');
       const right = rights.length ? rights.join(' · ') : undefined;
@@ -506,7 +503,7 @@
                     {#if chk?.ok}
                       {#each chk.sources.slice(0, 2) as s}
                         <span class="pill" class:pill-cyan={s.kind === 'level'} class:pill-volt={s.kind === 'egg'} class:pill-pink={s.kind === 'tm'} class:pill-green={s.kind === 'tutor'}>
-                          {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'egg' ? '蛋招式' : s.kind === 'tm' ? `技能机${s.tmH != null ? ' ' + tmLabel(getTm(s.tmH)!) : ''}` : '教学'}
+                          {s.kind === 'level' ? `升级 Lv.${s.level}` : s.kind === 'tm' ? `技能机${s.tmH != null ? ' ' + tmLabel(getTm(s.tmH)!) : ''}` : '教学'}
                         </span>
                       {/each}
                     {:else if mid > 0}
@@ -563,8 +560,8 @@
 />
 
 {#snippet moveTabs()}
-  {#each [['legal', '合法'], ['level', '升级'], ['egg', '蛋招式'], ['tm', '技能机'], ['all', '全部']] as [k, label] (k)}
-    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（升级/蛋/技能机）', 'Legal (level/egg/TM)') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : k === 'egg' ? zh('蛋招式（参考）', 'Egg moves (ref.)') : k === 'tm' ? zh('技能机（ROM 兼容）', 'TMs (ROM compat)') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
+  {#each [['legal', '合法'], ['level', '升级'], ['tm', '技能机'], ['all', '全部']] as [k, label] (k)}
+    <button class:active={moveTab === k} onclick={() => (moveTab = k as typeof moveTab)}>{k === 'legal' ? zh('合法（升级 / 技能机）', 'Legal (level / TM)') : k === 'level' ? zh('升级招式（含等级）', 'Level-up moves') : k === 'tm' ? zh('技能机（ROM 兼容）', 'TMs (ROM compat)') : zh('全部招式（含表外）', 'All moves (incl. illegal)')}</button>
   {/each}
 {/snippet}
 

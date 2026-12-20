@@ -82,7 +82,7 @@ ok('切换到猴怪显示 Lv.24 性格怕寂寞', (await page.locator('.mon-head
 await page.locator('.move-slot').first().click();
 await page.waitForSelector('.sheet');
 const tabs = await page.locator('.extra-bar button').allInnerTexts();
-ok('招式选择器有合法/升级/蛋招式/技能机/全部分区', tabs.some((t) => t.includes('合法')) && tabs.some((t) => t.includes('升级')) && tabs.some((t) => t.includes('蛋招式')) && tabs.some((t) => t.includes('技能机')) && tabs.some((t) => t.includes('全部')), tabs.join('/'));
+ok('招式选择器有合法/升级/技能机/全部分区且无蛋招式', tabs.some((t) => t.includes('合法')) && tabs.some((t) => t.includes('升级')) && !tabs.some((t) => t.includes('蛋')) && tabs.some((t) => t.includes('技能机')) && tabs.some((t) => t.includes('全部')), tabs.join('/'));
 await page.locator('.extra-bar button', { hasText: '升级招式' }).click();
 await page.waitForTimeout(150);
 const listText = await page.locator('.sheet .list').innerText();

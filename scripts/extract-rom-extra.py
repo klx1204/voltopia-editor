@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从中文 ROM 与 52poke 数据集提取：道具扩展表、技能机表、技能机兼容表、形态表、蛋招式参考表。"""
+"""从中文 ROM 与 52poke 数据集提取：道具扩展表、技能机表、技能机兼容表、形态表。"""
 import json, glob, re, os, sys
 from pathlib import Path
 from collections import defaultdict
@@ -187,16 +187,3 @@ for sp, gfs in sorted(game_forms.items()):
     forms_out[str(sp)] = entries
 json.dump(forms_out, open(ROOT / 'src/data/game/forms.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('forms species with alt forms:', len(forms_out), 'entries:', sum(len(v) for v in forms_out.values()))
-
-# ---------------- 4. 蛋招式参考（52poke 数据集） ----------------
-egg_out = {}
-for sp, d in sorted(ds.items()):
-    em = d.get('egg_moves') or []
-    data = em[0].get('data', []) if em else []
-    ids = []
-    for x in data:
-        cand = move_by_zh.get(x.get('name'))
-        if cand and cand[0] not in ids: ids.append(cand[0])
-    if ids: egg_out[str(sp)] = ids
-json.dump(egg_out, open(ROOT / 'src/data/game/eggMoves.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-print('egg species:', len(egg_out))

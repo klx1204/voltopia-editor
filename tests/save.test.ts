@@ -29,7 +29,7 @@ import {
   PARTY_NAMES_OFF,
 } from '../src/lib/save';
 import { checkMoveFor } from '../src/lib/legality';
-import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getAbilitySlots, getItem, gameItems, tmList, getEggMoves } from '../src/lib/data';
+import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getAbilitySlots, getItem, gameItems, tmList } from '../src/lib/data';
 
 const TMP_DIR = process.env.TMPDIR || '/tmp';
 
@@ -171,7 +171,7 @@ test('真实 ROM 学习表（含形态）与合法性检查', () => {
   // 暴鲤龙 ROM 学习表含龙之怒(82)/咬住(44)/冰冻牙(423)
   for (const m of [82, 423, 44]) assert.equal(checkMoveFor(130, 20, m).ok, true, `move ${m}`);
   assert.equal(checkMoveFor(130, 20, 100).ok, false);
-  // 冲岩不在皮卡丘 ROM 学习表 / 技能机兼容 / 蛋招式里
+  // 冲岩不在皮卡丘 ROM 学习表 / 技能机兼容表里
   assert.equal(checkMoveFor(25, 26, 709, 1).ok, false);
   // 苍炎刃鬼 Lv.48 悔念剑（官方 #891）合法
   assert.equal(checkMoveFor(937, 48, 891).ok, true);
@@ -241,9 +241,9 @@ test('技能机位图与 ROM 兼容表', () => {
   assert.equal(listOwnedTms(p).length, 15);
   setTmOwned(p, 104, false);
   assert.equal(listOwnedTms(p).length, 14);
-  // 蛋招式参考表
-  assert.ok(getEggMoves(133).includes(24)); // 伊布蛋招式：二连踢
-  assert.ok(getMoveSources(133, 24).some((x) => x.kind === 'egg'));
+  // 蛋招式不再作为来源通过校验（如伊布不会因参考蛋招式表而学会悔念剑）
+  assert.ok(!getMoveSources(133, 891).some((x) => x.kind === 'egg'));
+  assert.equal(checkMoveFor(133, 20, 891).ok, false);
 });
 
 test('特性槽位于记录 +0x1E 的 bit5–6，保留性格与 bit7', () => {
