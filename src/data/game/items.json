@@ -1,0 +1,2018 @@
+[
+{
+"id": 1,
+"en": "Potion",
+"zh": "伤药",
+"pocket": "回复"
+},
+{
+"id": 2,
+"en": "Super Potion",
+"zh": "好伤药",
+"pocket": "回复"
+},
+{
+"id": 3,
+"en": "Hyper Potion",
+"zh": "厉害伤药",
+"pocket": "回复"
+},
+{
+"id": 4,
+"en": "Max Potion",
+"zh": "全满药",
+"pocket": "回复"
+},
+{
+"id": 5,
+"en": "Full Restore",
+"zh": "全复药",
+"pocket": "回复"
+},
+{
+"id": 6,
+"en": "Revive",
+"zh": "活力碎片",
+"pocket": "回复"
+},
+{
+"id": 7,
+"en": "Max Revive",
+"zh": "活力块",
+"pocket": "回复"
+},
+{
+"id": 8,
+"en": "Sacred Ash",
+"zh": "圣灰",
+"pocket": "回复"
+},
+{
+"id": 9,
+"en": "Fresh Water",
+"zh": "美味之水",
+"pocket": "回复"
+},
+{
+"id": 10,
+"en": "Soda Pop",
+"zh": "劲爽汽水",
+"pocket": "回复"
+},
+{
+"id": 11,
+"en": "Lemonade",
+"zh": "果汁牛奶",
+"pocket": "回复"
+},
+{
+"id": 12,
+"en": "Moomoo Milk",
+"zh": "哞哞鲜奶",
+"pocket": "回复"
+},
+{
+"id": 13,
+"en": "Berry Juice",
+"zh": "树果汁",
+"pocket": "回复"
+},
+{
+"id": 14,
+"en": "Antidote",
+"zh": "解毒药",
+"pocket": "回复"
+},
+{
+"id": 15,
+"en": "Paralyze Heal",
+"zh": "解麻药",
+"pocket": "回复"
+},
+{
+"id": 16,
+"en": "Burn Heal",
+"zh": "灼伤药",
+"pocket": "回复"
+},
+{
+"id": 17,
+"en": "Ice Heal",
+"zh": "解冻药",
+"pocket": "回复"
+},
+{
+"id": 18,
+"en": "Awakening",
+"zh": "解眠药",
+"pocket": "回复"
+},
+{
+"id": 19,
+"en": "Full Heal",
+"zh": "万灵药",
+"pocket": "回复"
+},
+{
+"id": 20,
+"en": "Ether",
+"zh": "ＰＰ单项小补剂",
+"pocket": "回复"
+},
+{
+"id": 21,
+"en": "Max Ether",
+"zh": "ＰＰ单项全补剂",
+"pocket": "回复"
+},
+{
+"id": 22,
+"en": "Elixir",
+"zh": "ＰＰ多项小补剂",
+"pocket": "回复"
+},
+{
+"id": 23,
+"en": "Max Elixir",
+"zh": "ＰＰ多项全补剂",
+"pocket": "回复"
+},
+{
+"id": 24,
+"en": "Rare Candy",
+"zh": "神奇糖果",
+"pocket": "回复"
+},
+{
+"id": 25,
+"en": "Exp. Candy XS",
+"zh": "经验糖果ＸＳ",
+"pocket": "回复"
+},
+{
+"id": 26,
+"en": "Exp. Candy S",
+"zh": "经验糖果Ｓ",
+"pocket": "回复"
+},
+{
+"id": 27,
+"en": "Exp. Candy M",
+"zh": "经验糖果Ｍ",
+"pocket": "回复"
+},
+{
+"id": 28,
+"en": "Exp. Candy L",
+"zh": "经验糖果Ｌ",
+"pocket": "回复"
+},
+{
+"id": 29,
+"en": "Exp. Candy XL",
+"zh": "经验糖果ＸＬ",
+"pocket": "回复"
+},
+{
+"id": 30,
+"en": "HP Up",
+"zh": "ＨＰ增强剂",
+"pocket": "回复"
+},
+{
+"id": 31,
+"en": "Protein",
+"zh": "攻击增强剂",
+"pocket": "回复"
+},
+{
+"id": 32,
+"en": "Iron",
+"zh": "防御增强剂",
+"pocket": "回复"
+},
+{
+"id": 33,
+"en": "Calcium",
+"zh": "特攻增强剂",
+"pocket": "回复"
+},
+{
+"id": 34,
+"en": "Zinc",
+"zh": "特防增强剂",
+"pocket": "回复"
+},
+{
+"id": 35,
+"en": "Carbos",
+"zh": "速度增强剂",
+"pocket": "回复"
+},
+{
+"id": 36,
+"en": "Health Candy",
+"zh": "健康糖",
+"pocket": "回复"
+},
+{
+"id": 37,
+"en": "Mighty Candy",
+"zh": "力量糖",
+"pocket": "回复"
+},
+{
+"id": 38,
+"en": "Tough Candy",
+"zh": "耐力糖",
+"pocket": "回复"
+},
+{
+"id": 39,
+"en": "Smart Candy",
+"zh": "智慧糖",
+"pocket": "回复"
+},
+{
+"id": 40,
+"en": "Courage Candy",
+"zh": "勇气糖",
+"pocket": "回复"
+},
+{
+"id": 41,
+"en": "Quick Candy",
+"zh": "速度糖",
+"pocket": "回复"
+},
+{
+"id": 42,
+"en": "PP Up",
+"zh": "ＰＰ提升剂",
+"pocket": "回复"
+},
+{
+"id": 43,
+"en": "PP Max",
+"zh": "ＰＰ极限提升剂",
+"pocket": "回复"
+},
+{
+"id": 64,
+"en": "Love Ball",
+"zh": "甜蜜球",
+"pocket": "精灵球"
+},
+{
+"id": 65,
+"en": "Poké Ball",
+"zh": "精灵球",
+"pocket": "精灵球"
+},
+{
+"id": 66,
+"en": "Great Ball",
+"zh": "超级球",
+"pocket": "精灵球"
+},
+{
+"id": 67,
+"en": "Ultra Ball",
+"zh": "高级球",
+"pocket": "精灵球"
+},
+{
+"id": 68,
+"en": "Master Ball",
+"zh": "大师球",
+"pocket": "精灵球"
+},
+{
+"id": 69,
+"en": "Premier Ball",
+"zh": "纪念球",
+"pocket": "精灵球"
+},
+{
+"id": 70,
+"en": "Heal Ball",
+"zh": "治愈球",
+"pocket": "精灵球"
+},
+{
+"id": 71,
+"en": "Net Ball",
+"zh": "捕网球",
+"pocket": "精灵球"
+},
+{
+"id": 72,
+"en": "Nest Ball",
+"zh": "巢穴球",
+"pocket": "精灵球"
+},
+{
+"id": 73,
+"en": "Dive Ball",
+"zh": "潜水球",
+"pocket": "精灵球"
+},
+{
+"id": 74,
+"en": "Dusk Ball",
+"zh": "黑暗球",
+"pocket": "精灵球"
+},
+{
+"id": 75,
+"en": "Timer Ball",
+"zh": "计时球",
+"pocket": "精灵球"
+},
+{
+"id": 76,
+"en": "Quick Ball",
+"zh": "先机球",
+"pocket": "精灵球"
+},
+{
+"id": 77,
+"en": "Repeat Ball",
+"zh": "重复球",
+"pocket": "精灵球"
+},
+{
+"id": 78,
+"en": "Luxury Ball",
+"zh": "豪华球",
+"pocket": "精灵球"
+},
+{
+"id": 79,
+"en": "Fast Ball",
+"zh": "速度球",
+"pocket": "精灵球"
+},
+{
+"id": 80,
+"en": "Friend Ball",
+"zh": "友友球",
+"pocket": "精灵球"
+},
+{
+"id": 81,
+"en": "Lure Ball",
+"zh": "诱饵球",
+"pocket": "精灵球"
+},
+{
+"id": 82,
+"en": "Level Ball",
+"zh": "等级球",
+"pocket": "精灵球"
+},
+{
+"id": 83,
+"en": "Heavy Ball",
+"zh": "沉重球",
+"pocket": "精灵球"
+},
+{
+"id": 84,
+"en": "Moon Ball",
+"zh": "月亮球",
+"pocket": "精灵球"
+},
+{
+"id": 85,
+"en": "Dream Ball",
+"zh": "梦境球",
+"pocket": "精灵球"
+},
+{
+"id": 86,
+"en": "Sport Ball",
+"zh": "竞赛球",
+"pocket": "精灵球"
+},
+{
+"id": 87,
+"en": "Safari Ball",
+"zh": "狩猎球",
+"pocket": "精灵球"
+},
+{
+"id": 88,
+"en": "Beast Ball",
+"zh": "究极球",
+"pocket": "精灵球"
+},
+{
+"id": 89,
+"en": "Cherish Ball",
+"zh": "贵重球",
+"pocket": "精灵球"
+},
+{
+"id": 91,
+"en": "Guard Spec.",
+"zh": "能力防守",
+"pocket": "战斗"
+},
+{
+"id": 92,
+"en": "Dire Hit",
+"zh": "要害攻击",
+"pocket": "战斗"
+},
+{
+"id": 93,
+"en": "X Attack",
+"zh": "力量强化",
+"pocket": "战斗"
+},
+{
+"id": 94,
+"en": "X Defense",
+"zh": "防御强化",
+"pocket": "战斗"
+},
+{
+"id": 95,
+"en": "X Speed",
+"zh": "速度强化",
+"pocket": "战斗"
+},
+{
+"id": 96,
+"en": "X Accuracy",
+"zh": "命中强化",
+"pocket": "战斗"
+},
+{
+"id": 97,
+"en": "X Sp. Atk",
+"zh": "特攻强化",
+"pocket": "战斗"
+},
+{
+"id": 98,
+"en": "X Sp. Def",
+"zh": "特防强化",
+"pocket": "战斗"
+},
+{
+"id": 99,
+"en": "Poké Doll",
+"zh": "皮皮玩偶",
+"pocket": "战斗"
+},
+{
+"id": 100,
+"en": "Cheri Berry",
+"zh": "樱子果",
+"pocket": "树果"
+},
+{
+"id": 101,
+"en": "Chesto Berry",
+"zh": "零余果",
+"pocket": "树果"
+},
+{
+"id": 102,
+"en": "Pecha Berry",
+"zh": "桃桃果",
+"pocket": "树果"
+},
+{
+"id": 103,
+"en": "Rawst Berry",
+"zh": "莓莓果",
+"pocket": "树果"
+},
+{
+"id": 104,
+"en": "Aspear Berry",
+"zh": "利木果",
+"pocket": "树果"
+},
+{
+"id": 105,
+"en": "Leppa Berry",
+"zh": "苹野果",
+"pocket": "树果"
+},
+{
+"id": 106,
+"en": "Oran Berry",
+"zh": "橙橙果",
+"pocket": "树果"
+},
+{
+"id": 107,
+"en": "Persim Berry",
+"zh": "柿仔果",
+"pocket": "树果"
+},
+{
+"id": 108,
+"en": "Lum Berry",
+"zh": "木子果",
+"pocket": "树果"
+},
+{
+"id": 109,
+"en": "Sitrus Berry",
+"zh": "文柚果",
+"pocket": "树果"
+},
+{
+"id": 110,
+"en": "Figy Berry",
+"zh": "勿花果",
+"pocket": "树果"
+},
+{
+"id": 111,
+"en": "Wiki Berry",
+"zh": "异奇果",
+"pocket": "树果"
+},
+{
+"id": 112,
+"en": "Mago Berry",
+"zh": "芒芒果",
+"pocket": "树果"
+},
+{
+"id": 113,
+"en": "Aguav Berry",
+"zh": "乐芭果",
+"pocket": "树果"
+},
+{
+"id": 114,
+"en": "Iapapa Berry",
+"zh": "芭亚果",
+"pocket": "树果"
+},
+{
+"id": 115,
+"en": "Razz Berry",
+"zh": "蔓莓果",
+"pocket": "树果"
+},
+{
+"id": 116,
+"en": "Bluk Berry",
+"zh": "墨莓果",
+"pocket": "树果"
+},
+{
+"id": 117,
+"en": "Nanab Berry",
+"zh": "蕉香果",
+"pocket": "树果"
+},
+{
+"id": 118,
+"en": "Wepear Berry",
+"zh": "西梨果",
+"pocket": "树果"
+},
+{
+"id": 119,
+"en": "Pinap Berry",
+"zh": "凰梨果",
+"pocket": "树果"
+},
+{
+"id": 120,
+"en": "Pomeg Berry",
+"zh": "榴石果",
+"pocket": "树果"
+},
+{
+"id": 121,
+"en": "Kelpsy Berry",
+"zh": "藻根果",
+"pocket": "树果"
+},
+{
+"id": 122,
+"en": "Qualot Berry",
+"zh": "比巴果",
+"pocket": "树果"
+},
+{
+"id": 123,
+"en": "Hondew Berry",
+"zh": "哈密果",
+"pocket": "树果"
+},
+{
+"id": 124,
+"en": "Grepa Berry",
+"zh": "萄葡果",
+"pocket": "树果"
+},
+{
+"id": 125,
+"en": "Tamato Berry",
+"zh": "茄番果",
+"pocket": "树果"
+},
+{
+"id": 126,
+"en": "Cornn Berry",
+"zh": "玉黍果",
+"pocket": "树果"
+},
+{
+"id": 127,
+"en": "Magost Berry",
+"zh": "岳竹果",
+"pocket": "树果"
+},
+{
+"id": 128,
+"en": "Rabuta Berry",
+"zh": "茸丹果",
+"pocket": "树果"
+},
+{
+"id": 129,
+"en": "Nomel Berry",
+"zh": "檬柠果",
+"pocket": "树果"
+},
+{
+"id": 130,
+"en": "Spelon Berry",
+"zh": "刺角果",
+"pocket": "树果"
+},
+{
+"id": 131,
+"en": "Pamtre Berry",
+"zh": "椰木果",
+"pocket": "树果"
+},
+{
+"id": 132,
+"en": "Watmel Berry",
+"zh": "瓜西果",
+"pocket": "树果"
+},
+{
+"id": 133,
+"en": "Durin Berry",
+"zh": "金枕果",
+"pocket": "树果"
+},
+{
+"id": 134,
+"en": "Belue Berry",
+"zh": "靛莓果",
+"pocket": "树果"
+},
+{
+"id": 135,
+"en": "Occa Berry",
+"zh": "巧可果",
+"pocket": "树果"
+},
+{
+"id": 136,
+"en": "Passho Berry",
+"zh": "千香果",
+"pocket": "树果"
+},
+{
+"id": 137,
+"en": "Wacan Berry",
+"zh": "烛木果",
+"pocket": "树果"
+},
+{
+"id": 138,
+"en": "Rindo Berry",
+"zh": "罗子果",
+"pocket": "树果"
+},
+{
+"id": 139,
+"en": "Yache Berry",
+"zh": "番荔果",
+"pocket": "树果"
+},
+{
+"id": 140,
+"en": "Chople Berry",
+"zh": "莲蒲果",
+"pocket": "树果"
+},
+{
+"id": 141,
+"en": "Kebia Berry",
+"zh": "通通果",
+"pocket": "树果"
+},
+{
+"id": 142,
+"en": "Shuca Berry",
+"zh": "腰木果",
+"pocket": "树果"
+},
+{
+"id": 143,
+"en": "Coba Berry",
+"zh": "棱瓜果",
+"pocket": "树果"
+},
+{
+"id": 144,
+"en": "Payapa Berry",
+"zh": "福禄果",
+"pocket": "树果"
+},
+{
+"id": 145,
+"en": "Tanga Berry",
+"zh": "扁樱果",
+"pocket": "树果"
+},
+{
+"id": 146,
+"en": "Charti Berry",
+"zh": "草蚕果",
+"pocket": "树果"
+},
+{
+"id": 147,
+"en": "Kasib Berry",
+"zh": "佛柑果",
+"pocket": "树果"
+},
+{
+"id": 148,
+"en": "Haban Berry",
+"zh": "莓榴果",
+"pocket": "树果"
+},
+{
+"id": 149,
+"en": "Colbur Berry",
+"zh": "刺耳果",
+"pocket": "树果"
+},
+{
+"id": 150,
+"en": "Babiri Berry",
+"zh": "霹霹果",
+"pocket": "树果"
+},
+{
+"id": 151,
+"en": "Chilan Berry",
+"zh": "灯浆果",
+"pocket": "树果"
+},
+{
+"id": 152,
+"en": "Roseli Berry",
+"zh": "洛玫果",
+"pocket": "树果"
+},
+{
+"id": 153,
+"en": "Liechi Berry",
+"zh": "枝荔果",
+"pocket": "树果"
+},
+{
+"id": 154,
+"en": "Ganlon Berry",
+"zh": "龙睛果",
+"pocket": "树果"
+},
+{
+"id": 155,
+"en": "Salac Berry",
+"zh": "沙鳞果",
+"pocket": "树果"
+},
+{
+"id": 156,
+"en": "Petaya Berry",
+"zh": "龙火果",
+"pocket": "树果"
+},
+{
+"id": 157,
+"en": "Apicot Berry",
+"zh": "杏仔果",
+"pocket": "树果"
+},
+{
+"id": 158,
+"en": "Lansat Berry",
+"zh": "兰萨果",
+"pocket": "树果"
+},
+{
+"id": 159,
+"en": "Starf Berry",
+"zh": "星桃果",
+"pocket": "树果"
+},
+{
+"id": 167,
+"en": "Lure",
+"zh": "引虫香水",
+"pocket": "道具"
+},
+{
+"id": 168,
+"en": "Super Lure",
+"zh": "白银香水",
+"pocket": "道具"
+},
+{
+"id": 169,
+"en": "Max Lure",
+"zh": "黄金香水",
+"pocket": "道具"
+},
+{
+"id": 170,
+"en": "Sun Stone",
+"zh": "日之石",
+"pocket": "道具"
+},
+{
+"id": 171,
+"en": "Moon Stone",
+"zh": "月之石",
+"pocket": "道具"
+},
+{
+"id": 172,
+"en": "Fire Stone",
+"zh": "火之石",
+"pocket": "道具"
+},
+{
+"id": 173,
+"en": "Thunder Stone",
+"zh": "雷之石",
+"pocket": "道具"
+},
+{
+"id": 174,
+"en": "Water Stone",
+"zh": "水之石",
+"pocket": "道具"
+},
+{
+"id": 175,
+"en": "Leaf Stone",
+"zh": "叶之石",
+"pocket": "道具"
+},
+{
+"id": 176,
+"en": "Shiny Stone",
+"zh": "光之石",
+"pocket": "道具"
+},
+{
+"id": 177,
+"en": "Dusk Stone",
+"zh": "暗之石",
+"pocket": "道具"
+},
+{
+"id": 178,
+"en": "Dawn Stone",
+"zh": "觉醒之石",
+"pocket": "道具"
+},
+{
+"id": 179,
+"en": "Oval Stone",
+"zh": "浑圆之石",
+"pocket": "道具"
+},
+{
+"id": 180,
+"en": "Ice Stone",
+"zh": "冰之石",
+"pocket": "道具"
+},
+{
+"id": 181,
+"en": "Honey",
+"zh": "甜甜蜜",
+"pocket": "道具"
+},
+{
+"id": 182,
+"en": "Bright Powder",
+"zh": "光粉",
+"pocket": "道具"
+},
+{
+"id": 183,
+"en": "White Herb",
+"zh": "白色香草",
+"pocket": "道具"
+},
+{
+"id": 184,
+"en": "Macho Brace",
+"zh": "强制锻炼器",
+"pocket": "道具"
+},
+{
+"id": 185,
+"en": "Quick Claw",
+"zh": "先制之爪",
+"pocket": "道具"
+},
+{
+"id": 186,
+"en": "Soothe Bell",
+"zh": "安抚之铃",
+"pocket": "道具"
+},
+{
+"id": 187,
+"en": "Mental Herb",
+"zh": "心灵香草",
+"pocket": "道具"
+},
+{
+"id": 188,
+"en": "Choice Band",
+"zh": "讲究头带",
+"pocket": "道具"
+},
+{
+"id": 189,
+"en": "King's Rock",
+"zh": "王者之证",
+"pocket": "道具"
+},
+{
+"id": 190,
+"en": "Silver Powder",
+"zh": "银粉",
+"pocket": "道具"
+},
+{
+"id": 191,
+"en": "Amulet Coin",
+"zh": "护符金币",
+"pocket": "道具"
+},
+{
+"id": 192,
+"en": "Cleanse Tag",
+"zh": "洁净之符",
+"pocket": "道具"
+},
+{
+"id": 193,
+"en": "Soul Dew",
+"zh": "心之水滴",
+"pocket": "道具"
+},
+{
+"id": 194,
+"en": "Deep Sea Tooth",
+"zh": "深海之牙",
+"pocket": "道具"
+},
+{
+"id": 195,
+"en": "Deep Sea Scale",
+"zh": "深海鳞片",
+"pocket": "道具"
+},
+{
+"id": 196,
+"en": "Smoke Ball",
+"zh": "烟雾球",
+"pocket": "道具"
+},
+{
+"id": 197,
+"en": "Everstone",
+"zh": "不变之石",
+"pocket": "道具"
+},
+{
+"id": 198,
+"en": "Focus Band",
+"zh": "气势头带",
+"pocket": "道具"
+},
+{
+"id": 199,
+"en": "Lucky Egg",
+"zh": "幸运蛋",
+"pocket": "道具"
+},
+{
+"id": 200,
+"en": "Scope Lens",
+"zh": "焦点镜",
+"pocket": "道具"
+},
+{
+"id": 201,
+"en": "Metal Coat",
+"zh": "金属膜",
+"pocket": "道具"
+},
+{
+"id": 202,
+"en": "Leftovers",
+"zh": "吃剩的东西",
+"pocket": "道具"
+},
+{
+"id": 203,
+"en": "Dragon Scale",
+"zh": "龙之鳞片",
+"pocket": "道具"
+},
+{
+"id": 204,
+"en": "Light Ball",
+"zh": "电气球",
+"pocket": "道具"
+},
+{
+"id": 205,
+"en": "Soft Sand",
+"zh": "柔软沙子",
+"pocket": "道具"
+},
+{
+"id": 206,
+"en": "Hard Stone",
+"zh": "硬石头",
+"pocket": "道具"
+},
+{
+"id": 207,
+"en": "Miracle Seed",
+"zh": "奇迹种子",
+"pocket": "道具"
+},
+{
+"id": 208,
+"en": "Black Glasses",
+"zh": "黑色眼镜",
+"pocket": "道具"
+},
+{
+"id": 209,
+"en": "Black Belt",
+"zh": "黑带",
+"pocket": "道具"
+},
+{
+"id": 210,
+"en": "Magnet",
+"zh": "磁铁",
+"pocket": "道具"
+},
+{
+"id": 211,
+"en": "Mystic Water",
+"zh": "神秘水滴",
+"pocket": "道具"
+},
+{
+"id": 212,
+"en": "Sharp Beak",
+"zh": "锐利鸟嘴",
+"pocket": "道具"
+},
+{
+"id": 213,
+"en": "Poison Barb",
+"zh": "毒针",
+"pocket": "道具"
+},
+{
+"id": 214,
+"en": "Never-Melt Ice",
+"zh": "不融冰",
+"pocket": "道具"
+},
+{
+"id": 215,
+"en": "Spell Tag",
+"zh": "诅咒之符",
+"pocket": "道具"
+},
+{
+"id": 216,
+"en": "Twisted Spoon",
+"zh": "弯曲的汤匙",
+"pocket": "道具"
+},
+{
+"id": 217,
+"en": "Charcoal",
+"zh": "木炭",
+"pocket": "道具"
+},
+{
+"id": 218,
+"en": "Dragon Fang",
+"zh": "龙之牙",
+"pocket": "道具"
+},
+{
+"id": 219,
+"en": "Silk Scarf",
+"zh": "丝绸围巾",
+"pocket": "道具"
+},
+{
+"id": 220,
+"en": "Shell Bell",
+"zh": "贝壳之铃",
+"pocket": "道具"
+},
+{
+"id": 221,
+"en": "Wide Lens",
+"zh": "广角镜",
+"pocket": "道具"
+},
+{
+"id": 222,
+"en": "Muscle Band",
+"zh": "力量头带",
+"pocket": "道具"
+},
+{
+"id": 223,
+"en": "Wise Glasses",
+"zh": "博识眼镜",
+"pocket": "道具"
+},
+{
+"id": 224,
+"en": "Expert Belt",
+"zh": "达人带",
+"pocket": "道具"
+},
+{
+"id": 225,
+"en": "Choice Scarf",
+"zh": "讲究围巾",
+"pocket": "道具"
+},
+{
+"id": 226,
+"en": "Choice Specs",
+"zh": "讲究眼镜",
+"pocket": "道具"
+},
+{
+"id": 227,
+"en": "Fairy Feather",
+"zh": "妖精之羽",
+"pocket": "道具"
+},
+{
+"id": 228,
+"en": "Syrupy Apple",
+"zh": "蜜汁苹果",
+"pocket": "道具"
+},
+{
+"id": 229,
+"en": "Helix Fossil",
+"zh": "贝壳化石",
+"pocket": "道具"
+},
+{
+"id": 230,
+"en": "Dome Fossil",
+"zh": "甲壳化石",
+"pocket": "道具"
+},
+{
+"id": 231,
+"en": "Old Amber",
+"zh": "秘密琥珀",
+"pocket": "道具"
+},
+{
+"id": 232,
+"en": "Root Fossil",
+"zh": "根状化石",
+"pocket": "道具"
+},
+{
+"id": 233,
+"en": "Claw Fossil",
+"zh": "爪子化石",
+"pocket": "道具"
+},
+{
+"id": 234,
+"en": "Skull Fossil",
+"zh": "头盖化石",
+"pocket": "道具"
+},
+{
+"id": 235,
+"en": "Armor Fossil",
+"zh": "盾甲化石",
+"pocket": "道具"
+},
+{
+"id": 236,
+"en": "Cover Fossil",
+"zh": "背盖化石",
+"pocket": "道具"
+},
+{
+"id": 237,
+"en": "Plume Fossil",
+"zh": "羽毛化石",
+"pocket": "道具"
+},
+{
+"id": 238,
+"en": "Jaw Fossil",
+"zh": "颚之化石",
+"pocket": "道具"
+},
+{
+"id": 239,
+"en": "Sail Fossil",
+"zh": "鳍之化石",
+"pocket": "道具"
+},
+{
+"id": 240,
+"en": "Fossilized Bird",
+"zh": "化石鸟",
+"pocket": "道具"
+},
+{
+"id": 241,
+"en": "Fossilized Fish",
+"zh": "化石鱼",
+"pocket": "道具"
+},
+{
+"id": 242,
+"en": "Fossilized Drake",
+"zh": "化石龙",
+"pocket": "道具"
+},
+{
+"id": 243,
+"en": "Fossilized Dino",
+"zh": "化石海兽",
+"pocket": "道具"
+},
+{
+"id": 244,
+"en": "Galarica Cuff",
+"zh": "伽勒豆蔻手环",
+"pocket": "道具"
+},
+{
+"id": 245,
+"en": "Galarica Wreath",
+"zh": "伽勒豆蔻花圈",
+"pocket": "道具"
+},
+{
+"id": 246,
+"en": "Up-Grade",
+"zh": "升级数据",
+"pocket": "道具"
+},
+{
+"id": 247,
+"en": "Lucky Punch",
+"zh": "吉利拳",
+"pocket": "道具"
+},
+{
+"id": 248,
+"en": "Metal Powder",
+"zh": "金属粉",
+"pocket": "道具"
+},
+{
+"id": 249,
+"en": "Thick Club",
+"zh": "粗骨头",
+"pocket": "道具"
+},
+{
+"id": 250,
+"en": "Leek",
+"zh": "大葱",
+"pocket": "道具"
+},
+{
+"id": 251,
+"en": "Light Clay",
+"zh": "光之黏土",
+"pocket": "道具"
+},
+{
+"id": 252,
+"en": "Life Orb",
+"zh": "生命宝珠",
+"pocket": "道具"
+},
+{
+"id": 253,
+"en": "Power Herb",
+"zh": "强力香草",
+"pocket": "道具"
+},
+{
+"id": 254,
+"en": "Toxic Orb",
+"zh": "剧毒宝珠",
+"pocket": "道具"
+},
+{
+"id": 255,
+"en": "Flame Orb",
+"zh": "火焰宝珠",
+"pocket": "道具"
+},
+{
+"id": 256,
+"en": "Quick Powder",
+"zh": "速度粉",
+"pocket": "道具"
+},
+{
+"id": 257,
+"en": "Focus Sash",
+"zh": "气势披带",
+"pocket": "道具"
+},
+{
+"id": 258,
+"en": "Zoom Lens",
+"zh": "对焦镜",
+"pocket": "道具"
+},
+{
+"id": 259,
+"en": "Metronome",
+"zh": "节拍器",
+"pocket": "道具"
+},
+{
+"id": 260,
+"en": "Iron Ball",
+"zh": "黑色铁球",
+"pocket": "道具"
+},
+{
+"id": 261,
+"en": "Lagging Tail",
+"zh": "后攻之尾",
+"pocket": "道具"
+},
+{
+"id": 262,
+"en": "Black Sludge",
+"zh": "黑色污泥",
+"pocket": "道具"
+},
+{
+"id": 263,
+"en": "Icy Rock",
+"zh": "冰冷岩石",
+"pocket": "道具"
+},
+{
+"id": 264,
+"en": "Smooth Rock",
+"zh": "沙沙岩石",
+"pocket": "道具"
+},
+{
+"id": 265,
+"en": "Heat Rock",
+"zh": "炽热岩石",
+"pocket": "道具"
+},
+{
+"id": 266,
+"en": "Damp Rock",
+"zh": "潮湿岩石",
+"pocket": "道具"
+},
+{
+"id": 267,
+"en": "Grip Claw",
+"zh": "紧缠钩爪",
+"pocket": "道具"
+},
+{
+"id": 268,
+"en": "Sticky Barb",
+"zh": "附着针",
+"pocket": "道具"
+},
+{
+"id": 269,
+"en": "Power Bracer",
+"zh": "力量护腕",
+"pocket": "道具"
+},
+{
+"id": 270,
+"en": "Power Belt",
+"zh": "力量腰带",
+"pocket": "道具"
+},
+{
+"id": 271,
+"en": "Power Lens",
+"zh": "力量镜",
+"pocket": "道具"
+},
+{
+"id": 272,
+"en": "Power Band",
+"zh": "力量束带",
+"pocket": "道具"
+},
+{
+"id": 273,
+"en": "Power Anklet",
+"zh": "力量护踝",
+"pocket": "道具"
+},
+{
+"id": 274,
+"en": "Power Weight",
+"zh": "力量负重",
+"pocket": "道具"
+},
+{
+"id": 275,
+"en": "Shed Shell",
+"zh": "美丽空壳",
+"pocket": "道具"
+},
+{
+"id": 276,
+"en": "Big Root",
+"zh": "大根茎",
+"pocket": "道具"
+},
+{
+"id": 277,
+"en": "Terrain Extender",
+"zh": "大地膜",
+"pocket": "道具"
+},
+{
+"id": 278,
+"en": "Protector",
+"zh": "护具",
+"pocket": "道具"
+},
+{
+"id": 279,
+"en": "Electirizer",
+"zh": "电力增幅器",
+"pocket": "道具"
+},
+{
+"id": 280,
+"en": "Magmarizer",
+"zh": "熔岩增幅器",
+"pocket": "道具"
+},
+{
+"id": 281,
+"en": "Dubious Disc",
+"zh": "可疑补丁",
+"pocket": "道具"
+},
+{
+"id": 282,
+"en": "Razor Claw",
+"zh": "锐利之爪",
+"pocket": "道具"
+},
+{
+"id": 283,
+"en": "Razor Fang",
+"zh": "锐利之牙",
+"pocket": "道具"
+},
+{
+"id": 284,
+"en": "Prism Scale",
+"zh": "美丽鳞片",
+"pocket": "道具"
+},
+{
+"id": 285,
+"en": "Black Augurite",
+"zh": "黑奇石",
+"pocket": "道具"
+},
+{
+"id": 286,
+"en": "Peat Block",
+"zh": "泥炭块",
+"pocket": "道具"
+},
+{
+"id": 287,
+"en": "Malicious Armor",
+"zh": "咒术之铠",
+"pocket": "道具"
+},
+{
+"id": 288,
+"en": "Auspicious Armor",
+"zh": "庆祝之铠",
+"pocket": "道具"
+},
+{
+"id": 289,
+"en": "Leader's Crest",
+"zh": "头领凭证",
+"pocket": "道具"
+},
+{
+"id": 290,
+"en": "Gimmighoul Coin",
+"zh": "索财灵的硬币",
+"pocket": "道具"
+},
+{
+"id": 291,
+"en": "Metal Alloy",
+"zh": "复合金属",
+"pocket": "道具"
+},
+{
+"id": 292,
+"en": "Eviolite",
+"zh": "进化奇石",
+"pocket": "道具"
+},
+{
+"id": 293,
+"en": "Float Stone",
+"zh": "轻石",
+"pocket": "道具"
+},
+{
+"id": 294,
+"en": "Rocky Helmet",
+"zh": "凸凸头盔",
+"pocket": "道具"
+},
+{
+"id": 295,
+"en": "Air Balloon",
+"zh": "气球",
+"pocket": "道具"
+},
+{
+"id": 296,
+"en": "Red Card",
+"zh": "红牌",
+"pocket": "道具"
+},
+{
+"id": 297,
+"en": "Ring Target",
+"zh": "标靶",
+"pocket": "道具"
+},
+{
+"id": 298,
+"en": "Binding Band",
+"zh": "紧绑束带",
+"pocket": "道具"
+},
+{
+"id": 299,
+"en": "Absorb Bulb",
+"zh": "球根",
+"pocket": "道具"
+},
+{
+"id": 300,
+"en": "Cell Battery",
+"zh": "充电电池",
+"pocket": "道具"
+},
+{
+"id": 301,
+"en": "Eject Button",
+"zh": "逃脱按键",
+"pocket": "道具"
+},
+{
+"id": 320,
+"en": "Weakness Policy",
+"zh": "弱点保险",
+"pocket": "道具"
+},
+{
+"id": 321,
+"en": "Assault Vest",
+"zh": "突击背心",
+"pocket": "道具"
+},
+{
+"id": 322,
+"en": "Luminous Moss",
+"zh": "光苔",
+"pocket": "道具"
+},
+{
+"id": 323,
+"en": "Snowball",
+"zh": "雪丸",
+"pocket": "道具"
+},
+{
+"id": 324,
+"en": "Safety Goggles",
+"zh": "防尘护目镜",
+"pocket": "道具"
+},
+{
+"id": 325,
+"en": "Adrenaline Orb",
+"zh": "胆怯球",
+"pocket": "道具"
+},
+{
+"id": 326,
+"en": "Red Orb",
+"zh": "朱红色宝珠",
+"pocket": "道具"
+},
+{
+"id": 327,
+"en": "Blue Orb",
+"zh": "靛蓝色宝珠",
+"pocket": "道具"
+},
+{
+"id": 328,
+"en": "Adamant Orb",
+"zh": "金刚宝珠",
+"pocket": "道具"
+},
+{
+"id": 329,
+"en": "Lustrous Orb",
+"zh": "白玉宝珠",
+"pocket": "道具"
+},
+{
+"id": 330,
+"en": "Griseous Orb",
+"zh": "白金宝珠",
+"pocket": "道具"
+},
+{
+"id": 331,
+"en": "Adamant Crystal",
+"zh": "大金刚宝玉",
+"pocket": "道具"
+},
+{
+"id": 332,
+"en": "Lustrous Globe",
+"zh": "大白宝玉",
+"pocket": "道具"
+},
+{
+"id": 333,
+"en": "Griseous Core",
+"zh": "大白金宝玉",
+"pocket": "道具"
+},
+{
+"id": 334,
+"en": "Rusted Sword",
+"zh": "腐朽的剑",
+"pocket": "道具"
+},
+{
+"id": 335,
+"en": "Rusted Shield",
+"zh": "腐朽的盾",
+"pocket": "道具"
+},
+{
+"id": 374,
+"en": "Cornerstone Mask",
+"zh": "础石面具",
+"pocket": "道具"
+},
+{
+"id": 375,
+"en": "Wellspring Mask",
+"zh": "水井面具",
+"pocket": "道具"
+},
+{
+"id": 376,
+"en": "Hearthflame Mask",
+"zh": "火灶面具",
+"pocket": "道具"
+},
+{
+"id": 377,
+"en": "Protective Pads",
+"zh": "部位护具",
+"pocket": "道具"
+},
+{
+"id": 378,
+"en": "Electric Seed",
+"zh": "电气种子",
+"pocket": "道具"
+},
+{
+"id": 379,
+"en": "Psychic Seed",
+"zh": "精神种子",
+"pocket": "道具"
+},
+{
+"id": 380,
+"en": "Misty Seed",
+"zh": "薄雾种子",
+"pocket": "道具"
+},
+{
+"id": 381,
+"en": "Grassy Seed",
+"zh": "青草种子",
+"pocket": "道具"
+},
+{
+"id": 382,
+"en": "Sweet Apple",
+"zh": "甜甜苹果",
+"pocket": "道具"
+},
+{
+"id": 383,
+"en": "Tart Apple",
+"zh": "酸酸苹果",
+"pocket": "道具"
+},
+{
+"id": 384,
+"en": "Throat Spray",
+"zh": "爽喉喷雾",
+"pocket": "道具"
+},
+{
+"id": 385,
+"en": "Eject Pack",
+"zh": "避难背包",
+"pocket": "道具"
+},
+{
+"id": 386,
+"en": "Heavy-Duty Boots",
+"zh": "厚底靴",
+"pocket": "道具"
+},
+{
+"id": 387,
+"en": "Blunder Policy",
+"zh": "打空保险",
+"pocket": "道具"
+},
+{
+"id": 388,
+"en": "Room Service",
+"zh": "客房服务",
+"pocket": "道具"
+},
+{
+"id": 389,
+"en": "Utility Umbrella",
+"zh": "万能伞",
+"pocket": "道具"
+},
+{
+"id": 390,
+"en": "Booster Energy",
+"zh": "驱劲能量",
+"pocket": "道具"
+},
+{
+"id": 391,
+"en": "Ability Shield",
+"zh": "特性护具",
+"pocket": "道具"
+},
+{
+"id": 392,
+"en": "Clear Amulet",
+"zh": "清净坠饰",
+"pocket": "道具"
+},
+{
+"id": 393,
+"en": "Punching Glove",
+"zh": "拳击手套",
+"pocket": "道具"
+},
+{
+"id": 394,
+"en": "Covert Cloak",
+"zh": "密探斗篷",
+"pocket": "道具"
+},
+{
+"id": 395,
+"en": "Loaded Dice",
+"zh": "机变骰子",
+"pocket": "道具"
+},
+{
+"id": 396,
+"en": "Linking Cord",
+"zh": "联系绳",
+"pocket": "道具"
+},
+{
+"id": 397,
+"en": "Reaper Cloth",
+"zh": "灵界之布",
+"pocket": "道具"
+},
+{
+"id": 398,
+"en": "Sachet",
+"zh": "香袋",
+"pocket": "道具"
+},
+{
+"id": 399,
+"en": "Whipped Dream",
+"zh": "泡沫奶油",
+"pocket": "道具"
+},
+{
+"id": 400,
+"en": "Cracked Pot",
+"zh": "破裂的茶壶",
+"pocket": "道具"
+},
+{
+"id": 401,
+"en": "Chipped Pot",
+"zh": "缺损的茶壶",
+"pocket": "道具"
+},
+{
+"id": 402,
+"en": "Strawberry Sweet",
+"zh": "草莓糖饰",
+"pocket": "道具"
+},
+{
+"id": 403,
+"en": "Love Sweet",
+"zh": "爱心糖饰",
+"pocket": "道具"
+},
+{
+"id": 404,
+"en": "Berry Sweet",
+"zh": "野莓糖饰",
+"pocket": "道具"
+},
+{
+"id": 405,
+"en": "Clover Sweet",
+"zh": "幸运草糖饰",
+"pocket": "道具"
+},
+{
+"id": 406,
+"en": "Flower Sweet",
+"zh": "花朵糖饰",
+"pocket": "道具"
+},
+{
+"id": 407,
+"en": "Star Sweet",
+"zh": "星星糖饰",
+"pocket": "道具"
+},
+{
+"id": 408,
+"en": "Ribbon Sweet",
+"zh": "蝴蝶结糖饰",
+"pocket": "道具"
+},
+{
+"id": 409,
+"en": "Unremarkable Teacup",
+"zh": "凡作茶碗",
+"pocket": "道具"
+},
+{
+"id": 410,
+"en": "Masterpiece Teacup",
+"zh": "杰作茶碗",
+"pocket": "道具"
+},
+{
+"id": 411,
+"en": "Red Nectar",
+"zh": "朱红色花蜜",
+"pocket": "道具"
+},
+{
+"id": 412,
+"en": "Yellow Nectar",
+"zh": "金黄色花蜜",
+"pocket": "道具"
+},
+{
+"id": 413,
+"en": "Pink Nectar",
+"zh": "桃粉色花蜜",
+"pocket": "道具"
+},
+{
+"id": 414,
+"en": "Purple Nectar",
+"zh": "兰紫色花蜜",
+"pocket": "道具"
+},
+{
+"id": 415,
+"en": "Bottle Cap",
+"zh": "银色王冠",
+"pocket": "道具"
+},
+{
+"id": 416,
+"en": "Gold Bottle Cap",
+"zh": "金色王冠",
+"pocket": "道具"
+},
+{
+"id": 417,
+"en": "Ability Capsule",
+"zh": "特性胶囊",
+"pocket": "道具"
+},
+{
+"id": 418,
+"en": "Ability Patch",
+"zh": "特性膏药",
+"pocket": "道具"
+},
+{
+"id": 419,
+"en": "Destiny Knot",
+"zh": "红线",
+"pocket": "道具"
+},
+{
+"id": 420,
+"en": "Mirror Herb",
+"zh": "模仿香草",
+"pocket": "道具"
+}
+]

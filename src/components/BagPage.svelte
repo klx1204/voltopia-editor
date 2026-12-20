@@ -1,0 +1,474 @@
+<script lang="ts">
+  import { gameState, type EditorState } from '../lib/state.svelte';
+  import { getItem, gameItems, itemName } from '../lib/data';
+  import Picker from './Picker.svelte';
+
+  const gs: EditorState = gameState;
+  const lang = $derived(gs.lang);
+  const zh = (z: string, e: string) => (lang === 'zh' ? z : lang === 'en' ? e : z);
+
+  const POCKETS = [
+    { key: '回复', zh: '回复', en: 'Medicine', icon: '✚', color: '#6ee7a8' },
+    { key: '精灵球', zh: '精灵球', en: 'Poké Balls', icon: '◉', color: '#ff6b7a' },
+    { key: '战斗', zh: '战斗', en: 'Battle', icon: '⚔', color: '#ffb347' },
+    { key: '树果', zh: '树果', en: 'Berries', icon: '❋', color: '#7fb4ff' },
+    { key: '道具', zh: '道具', en: 'Items', icon: '◆', color: '#c59bff' },
+    { key: '重要物品', zh: '重要物品', en: 'Key Items', icon: '★', color: '#ffd23f' },
+    { key: 'TM/HM', zh: 'TM/HM', en: 'TM/HM', icon: 'Ⓜ', color: '#4fe3d0' },
+    { key: '其他', zh: '其他', en: 'Other', icon: '…', color: '#9a94b8' },
+  ];
+  const pocketKeys = POCKETS.map((p) => p.key);
+  function pocketOf(itemId: number): string {
+    const p = getItem(itemId)?.pocket || '';
+    if (pocketKeys.includes(p)) return p;
+    if (p.startsWith('TM') || p.includes('招式学习器')) return 'TM/HM';
+    return '其他';
+  }
+  function iconOf(itemId: number): string {
+    const it = getItem(itemId);
+    return it?.sprite || '';
+  }
+
+  let q = $state('');
+  let addOpen = $state(false);
+
+  const counts = $derived.by(() => {
+    const m = new Map<number, number>();
+    for (const s of gs.bag) m.set(s.itemId, s.count);
+    return m;
+  });
+  const pocketCounts = $derived.by(() => {
+    const m: Record<string, number> = {};
+    for (const s of gs.bag) {
+      const k = pocketOf(s.itemId);
+      m[k] = (m[k] || 0) + 1;
+    }
+    return m;
+  });
+  const inPocket = $derived(
+    gs.bag
+      .filter((s) => pocketOf(s.itemId) === gs.bagPocket)
+      .sort((a, b) => a.itemId - b.itemId),
+  );
+  const shown = $derived.by(() => {
+    const kw = q.trim().toLowerCase();
+    if (!kw) return inPocket;
+    return inPocket.filter((s) => {
+      const it = getItem(s.itemId);
+      return (
+        (it?.zh || '').toLowerCase().includes(kw) ||
+        (it?.en || '').toLowerCase().includes(kw) ||
+        String(s.itemId) === kw
+      );
+    });
+  });
+  const totalStacks = $derived(gs.bag.length);
+
+  const addItems = $derived(
+    gameItems.map((it) => ({
+      id: it.id,
+      zh: it.zh,
+      en: it.en,
+      sub: it.pocket ? `${zh('分类', 'Pocket')}: ${it.pocket}` : '',
+      right: counts.get(it.id) ? `×${counts.get(it.id)}` : '',
+      badge: it.pocket || undefined,
+    })),
+  );
+
+  function change(itemId: number, delta: number) {
+    const cur = counts.get(itemId) ?? 0;
+    const next = Math.max(0, Math.min(255, cur + delta));
+    gs.setBag(itemId, next);
+  }
+  function onAdd(id: number) {
+    const cur = counts.get(id) ?? 0;
+    gs.setBag(id, Math.max(1, cur));
+    gs.bagPocket = pocketOf(id);
+    gs.toast('ok', `已添加 ${itemName(id, 'zh')}（${itemName(id, 'en')}）`);
+  }
+  /** 当前游戏内合法的最小持有数 */
+  const MAX_STACK = 255;
+</script>
+
+<div class="bag-layout">
+  <div class="card bag-main">
+    <div class="bag-head">
+      <div>
+        <h2>{zh('背包', 'Bag')}</h2>
+        <div class="muted sub">{lang === 'en' ? `${totalStacks} item stacks · counts written straight to the save` : `共 ${totalStacks} 种道具 · 计数直接写入存档`}</div>
+      </div>
+      <button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh('添加道具', 'Add item')}</button>
+    </div>
+
+    <div class="pockets" role="tablist" aria-label="Bag pockets">
+      {#each POCKETS as p (p.key)}
+        {@const n = pocketCounts[p.key] || 0}
+        <button class="pocket" class:active={gs.bagPocket === p.key} onclick={() => { gs.bagPocket = p.key; q = ''; }} role="tab" aria-selected={gs.bagPocket === p.key} style="--c:{p.color}">
+          <span class="pocket-ico">{p.icon}</span>
+          <span class="pocket-txt">
+            <b>{lang === 'en' ? p.en : p.zh}</b>
+            {#if lang === 'both'}<em>{p.en}</em>{/if}
+          </span>
+          {#if n > 0}<span class="pocket-n mono">{n}</span>{/if}
+        </button>
+      {/each}
+    </div>
+
+    <div class="bag-search">
+      <span class="search-ico">⌕</span>
+      <input class="input" placeholder={zh('在当前分类中搜索（中文 / English / 编号）', 'Filter this pocket (Chinese / English / ID)')} bind:value={q} />
+      {#if q}<button class="clr" onclick={() => (q = '')} aria-label="清空">✕</button>{/if}
+    </div>
+
+    <div class="bag-list">
+      {#each shown as s (s.itemId)}
+        {@const it = getItem(s.itemId)}
+        <div class="stack">
+          <span class="stack-ico" style="--c:{it?.pocket === '回复' ? '#6ee7a8' : it?.pocket === '精灵球' ? '#ff6b7a' : it?.pocket === '树果' ? '#7fb4ff' : '#c59bff'}">
+            {#if iconOf(s.itemId)}
+              <img src={iconOf(s.itemId)} alt="" loading="lazy" />
+            {:else}{it?.zh?.slice(0, 1) ?? '?'}{/if}
+          </span>
+          <span class="stack-main">
+            <span class="stack-name">
+              {lang === 'en' ? it?.en ?? `Item #${s.itemId}` : it?.zh ?? `道具 #${s.itemId}`}
+              {#if lang === 'both' && it}<span class="en-inline">{it.en}</span>{/if}
+            </span>
+            <span class="stack-meta mono">#{s.itemId}{#if it?.pocket} · {it.pocket}{/if}</span>
+          </span>
+          <span class="stack-ctrl">
+            <button class="qbtn" onclick={() => change(s.itemId, -1)} disabled={s.count <= 0} aria-label="减少一个">−</button>
+            <input class="input num qty" type="number" min="0" max={MAX_STACK} value={s.count} onchange={(e) => gs.setBag(s.itemId, Math.max(0, Math.min(MAX_STACK, Number((e.currentTarget as HTMLInputElement).value) || 0)))} />
+            <button class="qbtn" onclick={() => change(s.itemId, 1)} disabled={s.count >= MAX_STACK} aria-label="增加一个">+</button>
+          </span>
+          <button class="del" title="移除该道具" onclick={() => gs.setBag(s.itemId, 0)}>✕</button>
+        </div>
+      {:else}
+        <div class="empty">
+          <div class="empty-big">{q ? zh('没有匹配的道具', 'No matching items') : zh('这个分类还是空的', 'This pocket is empty')}</div>
+          <p class="muted">{q ? zh('换个关键词试试。', 'Try another keyword.') : zh('点击右上角「添加道具」从游戏道具表中挑选。', 'Use “Add item” to pick from the game item table.')}</p>
+          {#if !q}<button class="btn btn-primary" onclick={() => (addOpen = true)}>＋ {zh('添加道具', 'Add item')}</button>{/if}
+        </div>
+      {/each}
+    </div>
+  </div>
+
+  <aside class="bag-side">
+    <div class="card tip-card">
+      <div class="tip-title">💡 {zh('背包说明', 'About the bag')}</div>
+      <p>{zh('每个道具的持有数保存在存档 0x1204 数据区的 0x9D0 + 2×道具编号 处，单格上限 255。数量为 0 时道具自动从列表消失。', 'Each item count lives at 0x9D0 + 2×itemID in the 0x1204 payload. Max stack is 255; setting a count to 0 removes the item.')}</p>
+      <hr class="hr" />
+      <div class="tip-row"><span>{zh('分类', 'Pockets')}</span><b>{zh('按游戏道具表分类自动归档', 'Auto-grouped by the game item table')}</b></div>
+      <div class="tip-row"><span>{zh('合法上限', 'Max stack')}</span><b class="mono">255</b></div>
+      <div class="tip-row"><span>{zh('中文 / 英文搜索', 'Search')}</span><b>{zh('支持名称与编号', 'Name or ID')}</b></div>
+    </div>
+  </aside>
+</div>
+
+<Picker
+  open={addOpen}
+  title={zh('添加道具', 'Add item')}
+  subtitle={zh('从游戏道具表中选择，中英文或编号搜索', 'Pick from the game item table; search Chinese, English or ID')}
+  items={addItems}
+  selected={0}
+  onSelect={onAdd}
+  onClose={() => (addOpen = false)}
+/>
+
+<style>
+  .bag-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 18px;
+    align-items: start;
+  }
+  .bag-main {
+    padding: 18px;
+    min-width: 0;
+  }
+  .bag-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .bag-head h2 {
+    margin: 0 0 3px;
+    font-size: 23px;
+    font-weight: 850;
+  }
+  .sub {
+    font-size: 12.5px;
+  }
+  .pockets {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .pocket {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 13px;
+    background: #15122a;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+    color: var(--text-2);
+    transition:
+      border-color 0.12s ease,
+      background 0.12s ease;
+    flex: none;
+  }
+  .pocket:hover {
+    border-color: var(--line-strong);
+  }
+  .pocket.active {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 13%, #15122a);
+    color: var(--text);
+  }
+  .pocket-ico {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--c) 22%, transparent);
+    color: var(--c);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .pocket-txt {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    line-height: 1.2;
+  }
+  .pocket-txt b {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pocket-txt em {
+    font-style: normal;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .pocket-n {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.09);
+    border-radius: 99px;
+    padding: 1px 6px;
+    color: var(--text-2);
+  }
+  .bag-search {
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .bag-search .input {
+    height: 40px;
+    padding-left: 34px;
+    padding-right: 34px;
+  }
+  .bag-search .search-ico {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-52%);
+    color: var(--muted);
+    font-size: 17px;
+  }
+  .bag-search .clr {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+  .bag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 62vh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .stack {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    background: #141125;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    transition: border-color 0.12s ease;
+  }
+  .stack:hover {
+    border-color: var(--line-strong);
+  }
+  .stack-ico {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+    background: color-mix(in srgb, var(--c) 40%, #1c1830);
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    overflow: hidden;
+  }
+  .stack-ico img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .stack-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .stack-name {
+    font-weight: 700;
+    font-size: 14.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .en-inline {
+    margin-left: 7px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stack-meta {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stack-ctrl {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .qbtn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--panel-3);
+    border: 1px solid var(--line-strong);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .qbtn:hover:not(:disabled) {
+    border-color: var(--volt);
+    color: var(--volt);
+  }
+  .qty {
+    width: 54px;
+    height: 32px;
+    text-align: center;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .del {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: var(--muted);
+  }
+  .del:hover {
+    background: rgba(255, 107, 107, 0.15);
+    color: #ff9e9e;
+  }
+  .empty {
+    text-align: center;
+    padding: 44px 12px;
+  }
+  .empty-big {
+    font-size: 16px;
+    font-weight: 750;
+    margin-bottom: 4px;
+  }
+  .empty p {
+    margin: 0 0 14px;
+    font-size: 13px;
+  }
+  .bag-side {
+    position: sticky;
+    top: 86px;
+  }
+  .tip-card {
+    padding: 16px;
+  }
+  .tip-title {
+    font-weight: 800;
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+  .tip-card p {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.65;
+    margin: 0;
+  }
+  .tip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    padding: 5px 0;
+    color: var(--muted);
+  }
+  .tip-row b {
+    color: var(--text-2);
+    font-weight: 600;
+    text-align: right;
+  }
+  @media (max-width: 1080px) {
+    .bag-layout {
+      grid-template-columns: 1fr;
+    }
+    .bag-side {
+      position: static;
+    }
+  }
+  @media (max-width: 560px) {
+    .bag-main {
+      padding: 14px;
+    }
+    .stack {
+      flex-wrap: wrap;
+    }
+    .stack-main {
+      flex-basis: calc(100% - 60px);
+    }
+    .stack-ctrl {
+      margin-left: 48px;
+    }
+    .del {
+      margin-left: auto;
+    }
+    .bag-list {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+</style>

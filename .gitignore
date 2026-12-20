@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.svelte-kit/
+.DS_Store
+*.log
+# 仅用于本地测试的 ROM / 存档，不要提交
+*.gbc
+*.gb
+*.sav
+*.srm
+*.bps
+*.state
