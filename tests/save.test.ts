@@ -29,7 +29,7 @@ import {
   PARTY_NAMES_OFF,
 } from '../src/lib/save';
 import { checkMoveFor } from '../src/lib/legality';
-import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getFormInfo, getAbilitySlots, getItem, gameItems, tmList, learnsets } from '../src/lib/data';
+import { encodeNickname, getLearnset, getLegalMoves, getMoveSources, canLearnTm, compatibleTmMoves, getForms, getFormInfo, getAbilitySlots, getItem, gameItems, tmList, learnsets, getMove } from '../src/lib/data';
 import { buildMovePickerItems } from '../src/lib/movePicker';
 
 const TMP_DIR = process.env.TMPDIR || '/tmp';
@@ -318,4 +318,30 @@ test('搭档皮卡丘特性回退到种族特性槽（静电/避雷针）', () =
   const formKeys = Object.keys(learnsets).filter((k) => k.includes(':'));
   assert.equal(formKeys.length, 424);
   assert.ok(getLearnset(25, 1)?.levelUp.some((e) => e.move === 417 && e.level === 1));
+});
+
+
+test('洗翠卡蒂狗：升级可学岩崩（Lv.48），岩石技能机全部不可学', () => {
+  // 升级表：仅岩崩 #157 为岩石属性，Lv.48
+  const ls = getLearnset(58, 1);
+  const rockLevel = (ls?.levelUp || []).filter((e) => {
+    const m = getMove(e.move);
+    return m?.type === '岩石';
+  });
+  assert.equal(rockLevel.length, 1);
+  assert.equal(rockLevel[0].move, 157);
+  assert.equal(rockLevel[0].level, 48);
+  // 11 个岩石技能机（H215..225）全部不兼容
+  for (let h = 215; h <= 225; h++) assert.equal(canLearnTm(58, h), false, `H${h}`);
+  assert.equal(compatibleTmMoves(58).some((id) => getMove(id)?.type === '岩石'), false);
+  // 未到 Lv.48 时在「合法 / 升级」页也显示为灰色可选（需 Lv.48），不再被隐藏
+  const at20 = buildMovePickerItems(58, 20, 1, 'legal').find((i) => i.id === 157);
+  assert.ok(at20);
+  assert.equal(at20.disabled, true);
+  assert.equal(at20.badge, '需 Lv.48');
+  assert.equal(at20.group, '物理');
+  const at48 = buildMovePickerItems(58, 48, 1, 'legal').find((i) => i.id === 157);
+  assert.ok(at48);
+  assert.equal(at48.disabled, false);
+  assert.equal(at48.badge, '升级 Lv.48');
 });

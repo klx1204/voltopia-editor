@@ -57,7 +57,6 @@ export function buildMovePickerItems(species: number, level: number, form: numbe
     const min = minLevel(id);
     // 只有升级途径且未达到学习等级时不可选；技能机途径随时可选
     const okNow = (hasLevel || hasTm) && (hasTm || min === 0 || min <= level);
-    if (moveTab !== 'all' && !okNow) continue;
 
     const parts: string[] = [];
     if (hasLevel) parts.push(min > 0 ? `升级 Lv.${min}` : '升级 Lv.1');
